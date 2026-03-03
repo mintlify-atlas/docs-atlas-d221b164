@@ -161,7 +161,7 @@
     ]
   },
   "keyFeatures": [
-    "53 tools for comprehensive Roblox Studio automation",
+    "46 tools for comprehensive Roblox Studio automation",
     "Bidirectional HTTP bridge between daemon and Studio plugin",
     "Model Context Protocol (MCP) server for Claude Desktop and Cursor",
     "Full undo/redo support via ChangeHistoryService",
