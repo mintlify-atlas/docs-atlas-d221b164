@@ -1,0 +1,538 @@
+---
+title: "Bulk Operations"
+description: "Using mass_* tools for efficient batch operations"
+---
+
+## Overview
+
+RbxGenie provides `mass_*` variants of several tools for efficient batch operations. These tools process multiple items in a single call, reducing overhead and improving performance when working with many instances.
+
+<Note>
+  Bulk operations process items sequentially. Each item's result is independent, so one failure won't prevent others from processing.
+</Note>
+
+## Mass Set Property
+
+Set the same property on multiple instances at once.
+
+### Basic Usage
+
+<CodeGroup>
+```json Set Transparency
+{
+  "paths": [
+    "Workspace.Part1",
+    "Workspace.Part2",
+    "Workspace.Part3"
+  ],
+  "property": "Transparency",
+  "value": 0.5
+}
+```
+
+```json Response
+{
+  "results": [
+    { "path": "Workspace.Part1", "ok": true },
+    { "path": "Workspace.Part2", "ok": true },
+    { "path": "Workspace.Part3", "ok": true }
+  ]
+}
+```
+</CodeGroup>
+
+### Complex Properties
+
+<CodeGroup>
+```json Set Color on All Parts
+{
+  "paths": [
+    "Workspace.RedZone.Part1",
+    "Workspace.RedZone.Part2",
+    "Workspace.RedZone.Floor"
+  ],
+  "property": "Color",
+  "value": {
+    "type": "Color3",
+    "value": [1, 0, 0]
+  }
+}
+```
+
+```json Move Multiple Parts
+{
+  "paths": [
+    "Workspace.MovingPlatform1",
+    "Workspace.MovingPlatform2",
+    "Workspace.MovingPlatform3"
+  ],
+  "property": "Position",
+  "value": {
+    "type": "Vector3",
+    "value": [0, 10, 0]
+  }
+}
+```
+
+```json Response
+{
+  "results": [
+    { "path": "Workspace.RedZone.Part1", "ok": true },
+    { "path": "Workspace.RedZone.Part2", "ok": true },
+    { "path": "Workspace.RedZone.Floor", "ok": true }
+  ]
+}
+```
+</CodeGroup>
+
+### Handling Partial Failures
+
+<CodeGroup>
+```json Request
+{
+  "paths": [
+    "Workspace.Part1",
+    "Workspace.NonExistent",
+    "Workspace.Part3"
+  ],
+  "property": "Anchored",
+  "value": true
+}
+```
+
+```json Response
+{
+  "results": [
+    { "path": "Workspace.Part1", "ok": true },
+    { "path": "Workspace.NonExistent", "ok": false, "error": "Instance not found" },
+    { "path": "Workspace.Part3", "ok": true }
+  ]
+}
+```
+</CodeGroup>
+
+<Tip>
+  Check the `ok` field for each result to identify which operations succeeded or failed.
+</Tip>
+
+## Mass Get Property
+
+Retrieve the same property from multiple instances.
+
+<CodeGroup>
+```json Request
+{
+  "paths": [
+    "Workspace.Part1",
+    "Workspace.Part2",
+    "Workspace.Part3"
+  ],
+  "property": "Position"
+}
+```
+
+```json Response
+{
+  "results": [
+    {
+      "path": "Workspace.Part1",
+      "value": { "type": "Vector3", "value": [10, 5, 0] }
+    },
+    {
+      "path": "Workspace.Part2",
+      "value": { "type": "Vector3", "value": [20, 5, 0] }
+    },
+    {
+      "path": "Workspace.Part3",
+      "value": { "type": "Vector3", "value": [30, 5, 0] }
+    }
+  ]
+}
+```
+</CodeGroup>
+
+### Collect Data for Analysis
+
+<CodeGroup>
+```json Get All Transparency Values
+{
+  "paths": [
+    "Workspace.Window1",
+    "Workspace.Window2",
+    "Workspace.Window3",
+    "Workspace.Window4"
+  ],
+  "property": "Transparency"
+}
+```
+
+```json Response
+{
+  "results": [
+    { "path": "Workspace.Window1", "value": 0.5 },
+    { "path": "Workspace.Window2", "value": 0.5 },
+    { "path": "Workspace.Window3", "value": 0.7 },
+    { "path": "Workspace.Window4", "value": 0.5 }
+  ]
+}
+```
+</CodeGroup>
+
+## Mass Create Objects
+
+Create multiple instances in one operation.
+
+### Simple Creation
+
+<CodeGroup>
+```json Request
+{
+  "items": [
+    { "path": "Workspace", "className": "Part" },
+    { "path": "Workspace", "className": "Part" },
+    { "path": "Workspace", "className": "Part" }
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "path": "Workspace.Part", "name": "Part" },
+    { "ok": true, "path": "Workspace.Part", "name": "Part" },
+    { "ok": true, "path": "Workspace.Part", "name": "Part" }
+  ]
+}
+```
+</CodeGroup>
+
+### Create in Different Locations
+
+<CodeGroup>
+```json Request
+{
+  "items": [
+    { "path": "Workspace.Zone1", "className": "Part" },
+    { "path": "Workspace.Zone2", "className": "Part" },
+    { "path": "ReplicatedStorage", "className": "Folder" }
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "path": "Workspace.Zone1.Part", "name": "Part" },
+    { "ok": true, "path": "Workspace.Zone2.Part", "name": "Part" },
+    { "ok": true, "path": "ReplicatedStorage.Folder", "name": "Folder" }
+  ]
+}
+```
+</CodeGroup>
+
+## Mass Create with Properties
+
+Create multiple configured instances efficiently.
+
+### Create Colored Parts
+
+<CodeGroup>
+```json Request
+{
+  "items": [
+    {
+      "path": "Workspace",
+      "className": "Part",
+      "properties": {
+        "Name": "RedPart",
+        "Color": { "type": "Color3", "value": [1, 0, 0] },
+        "Position": { "type": "Vector3", "value": [0, 5, 0] },
+        "Anchored": true
+      }
+    },
+    {
+      "path": "Workspace",
+      "className": "Part",
+      "properties": {
+        "Name": "BluePart",
+        "Color": { "type": "Color3", "value": [0, 0, 1] },
+        "Position": { "type": "Vector3", "value": [10, 5, 0] },
+        "Anchored": true
+      }
+    },
+    {
+      "path": "Workspace",
+      "className": "Part",
+      "properties": {
+        "Name": "GreenPart",
+        "Color": { "type": "Color3", "value": [0, 1, 0] },
+        "Position": { "type": "Vector3", "value": [20, 5, 0] },
+        "Anchored": true
+      }
+    }
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "path": "Workspace.RedPart", "name": "RedPart" },
+    { "ok": true, "path": "Workspace.BluePart", "name": "BluePart" },
+    { "ok": true, "path": "Workspace.GreenPart", "name": "GreenPart" }
+  ]
+}
+```
+</CodeGroup>
+
+### Create Scripts in Batch
+
+<CodeGroup>
+```json Request
+{
+  "items": [
+    {
+      "path": "ServerScriptService",
+      "className": "Script",
+      "properties": { "Name": "PlayerJoinHandler" },
+      "source": "game.Players.PlayerAdded:Connect(function(player)\n\tprint(player.Name, 'joined')\nend)"
+    },
+    {
+      "path": "ServerScriptService",
+      "className": "Script",
+      "properties": { "Name": "PlayerLeaveHandler" },
+      "source": "game.Players.PlayerRemoving:Connect(function(player)\n\tprint(player.Name, 'left')\nend)"
+    }
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "path": "ServerScriptService.PlayerJoinHandler", "name": "PlayerJoinHandler" },
+    { "ok": true, "path": "ServerScriptService.PlayerLeaveHandler", "name": "PlayerLeaveHandler" }
+  ]
+}
+```
+</CodeGroup>
+
+## Mass Duplicate
+
+Duplicate multiple instances at once.
+
+### Simple Duplication
+
+<CodeGroup>
+```json Request
+{
+  "paths": [
+    "Workspace.Template1",
+    "Workspace.Template2",
+    "Workspace.Template3"
+  ]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "sourcePath": "Workspace.Template1", "path": "Workspace.Template1", "name": "Template1" },
+    { "ok": true, "sourcePath": "Workspace.Template2", "path": "Workspace.Template2", "name": "Template2" },
+    { "ok": true, "sourcePath": "Workspace.Template3", "path": "Workspace.Template3", "name": "Template3" }
+  ]
+}
+```
+</CodeGroup>
+
+### Duplicate to New Parent
+
+<CodeGroup>
+```json Request
+{
+  "paths": [
+    "ReplicatedStorage.Weapon1",
+    "ReplicatedStorage.Weapon2",
+    "ReplicatedStorage.Weapon3"
+  ],
+  "newParent": "Workspace.Arsenal"
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "sourcePath": "ReplicatedStorage.Weapon1", "path": "Workspace.Arsenal.Weapon1", "name": "Weapon1" },
+    { "ok": true, "sourcePath": "ReplicatedStorage.Weapon2", "path": "Workspace.Arsenal.Weapon2", "name": "Weapon2" },
+    { "ok": true, "sourcePath": "ReplicatedStorage.Weapon3", "path": "Workspace.Arsenal.Weapon3", "name": "Weapon3" }
+  ]
+}
+```
+</CodeGroup>
+
+### Duplicate with Offset
+
+<CodeGroup>
+```json Create Grid of Parts
+{
+  "paths": [
+    "Workspace.TemplatePart",
+    "Workspace.TemplatePart",
+    "Workspace.TemplatePart"
+  ],
+  "offset": [10, 0, 0]
+}
+```
+
+```json Response
+{
+  "results": [
+    { "ok": true, "sourcePath": "Workspace.TemplatePart", "path": "Workspace.TemplatePart", "name": "TemplatePart" },
+    { "ok": true, "sourcePath": "Workspace.TemplatePart", "path": "Workspace.TemplatePart", "name": "TemplatePart" },
+    { "ok": true, "sourcePath": "Workspace.TemplatePart", "path": "Workspace.TemplatePart", "name": "TemplatePart" }
+  ]
+}
+```
+</CodeGroup>
+
+<Note>
+  Each duplicate will be offset by the specified vector. The offset applies to both Position and CFrame properties.
+</Note>
+
+## Common Patterns
+
+### Initialize Multiple Objects
+
+Combine creation and property setting for efficient setup:
+
+<Tabs>
+  <Tab title="Pattern">
+    1. Use `mass_create_objects_with_properties` to create configured instances
+    2. Follow up with `mass_set_property` if you need to adjust anything
+  </Tab>
+  <Tab title="Example">
+    ```json Step 1: Create Platforms
+    {
+      "items": [
+        {
+          "path": "Workspace.Obstacles",
+          "className": "Part",
+          "properties": {
+            "Name": "Platform1",
+            "Size": { "type": "Vector3", "value": [10, 1, 10] },
+            "Position": { "type": "Vector3", "value": [0, 5, 0] },
+            "Anchored": true
+          }
+        },
+        {
+          "path": "Workspace.Obstacles",
+          "className": "Part",
+          "properties": {
+            "Name": "Platform2",
+            "Size": { "type": "Vector3", "value": [10, 1, 10] },
+            "Position": { "type": "Vector3", "value": [15, 8, 0] },
+            "Anchored": true
+          }
+        }
+      ]
+    }
+    ```
+
+    ```json Step 2: Adjust Properties
+    {
+      "paths": [
+        "Workspace.Obstacles.Platform1",
+        "Workspace.Obstacles.Platform2"
+      ],
+      "property": "Material",
+      "value": "Neon"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Clone Template Multiple Times
+
+<Tabs>
+  <Tab title="Pattern">
+    1. Create a template instance with desired properties
+    2. Use `mass_duplicate` to create multiple copies
+    3. Use `mass_set_property` to customize each copy
+  </Tab>
+  <Tab title="Example">
+    ```json Create Array of Objects
+    {
+      "paths": [
+        "ReplicatedStorage.EnemyTemplate",
+        "ReplicatedStorage.EnemyTemplate",
+        "ReplicatedStorage.EnemyTemplate",
+        "ReplicatedStorage.EnemyTemplate",
+        "ReplicatedStorage.EnemyTemplate"
+      ],
+      "newParent": "Workspace.Enemies",
+      "offset": [5, 0, 0]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Bulk Property Modifications
+
+<Tabs>
+  <Tab title="Pattern">
+    1. Use `search_objects` or `get_tagged` to find target instances
+    2. Extract paths from results
+    3. Use `mass_set_property` or `mass_get_property`
+  </Tab>
+  <Tab title="Example">
+    ```json Step 1: Find All Windows
+    {
+      "className": "Part",
+      "path": "Workspace.Building"
+    }
+    ```
+
+    ```json Step 2: Set Transparency
+    {
+      "paths": [
+        "Workspace.Building.Window1",
+        "Workspace.Building.Window2",
+        "Workspace.Building.Window3"
+      ],
+      "property": "Transparency",
+      "value": 0.8
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Performance Considerations
+
+<AccordionGroup>
+  <Accordion title="Batch Size">
+    While bulk operations are efficient, avoid processing thousands of items in a single call. Consider breaking very large operations into multiple batches of 50-200 items.
+  </Accordion>
+  
+  <Accordion title="Error Handling">
+    Each item in a bulk operation is processed independently. Check the response for per-item success/failure status.
+  </Accordion>
+  
+  <Accordion title="Property Types">
+    When using `mass_set_property`, ensure all target instances support the property you're setting. Unsupported properties will fail for those instances.
+  </Accordion>
+  
+  <Accordion title="Undo Support">
+    Bulk operations generate a single undo waypoint, allowing you to revert all changes with one undo action.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Basic Operations" icon="cube" href="/examples/basic-operations">
+    Learn single-instance operations
+  </Card>
+  <Card title="Best Practices" icon="lightbulb" href="/guides/best-practices">
+    Follow recommended patterns
+  </Card>
+</CardGroup>

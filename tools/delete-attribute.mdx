@@ -1,0 +1,86 @@
+---
+title: 'delete_attribute'
+description: 'Delete an attribute from an instance'
+---
+
+## Description
+
+Removes a specific attribute from an instance. Internally sets the attribute to `nil`.
+
+## Endpoint
+
+```
+delete_attribute
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Config")
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The name of the attribute to delete
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the attribute was deleted successfully
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Examples
+
+### Delete an attribute
+
+```json
+{
+  "path": "Workspace.Part",
+  "name": "Description"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Delete a non-existent attribute
+
+Deleting a non-existent attribute still returns success:
+
+```json
+{
+  "path": "Workspace.Part",
+  "name": "NonExistent"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Error handling
+
+```json
+{
+  "path": "Workspace.InvalidPath",
+  "name": "SomeAttribute"
+}
+```
+
+Response:
+```json
+{
+  "error": "Instance not found: Workspace.InvalidPath"
+}
+```

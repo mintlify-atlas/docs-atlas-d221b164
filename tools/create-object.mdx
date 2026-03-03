@@ -1,0 +1,102 @@
+---
+title: create_object
+description: Create a new Roblox instance
+---
+
+Creates a new Roblox instance of the specified class and parents it to the given path.
+
+## Endpoint
+
+```
+create_object
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the parent instance where the new object will be created (e.g., `"game.Workspace"`, `"game.ReplicatedStorage"`).
+</ParamField>
+
+<ParamField path="className" type="string" required>
+  The Roblox class name of the instance to create (e.g., `"Part"`, `"Folder"`, `"Script"`).
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the object was created successfully.
+</ResponseField>
+
+<ResponseField name="path" type="string">
+  The full path to the newly created object.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The name of the newly created object.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Common errors include:
+  - Invalid path resolution
+  - Invalid className
+</ResponseField>
+
+## Examples
+
+### Create a Part in Workspace
+
+```json
+{
+  "path": "game.Workspace",
+  "className": "Part"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.Part",
+  "name": "Part"
+}
+```
+
+### Create a Folder in ReplicatedStorage
+
+```json
+{
+  "path": "game.ReplicatedStorage",
+  "className": "Folder"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "ReplicatedStorage.Folder",
+  "name": "Folder"
+}
+```
+
+### Error: Invalid ClassName
+
+```json
+{
+  "path": "game.Workspace",
+  "className": "InvalidClass"
+}
+```
+
+**Response:**
+```json
+{
+  "error": "Invalid className: InvalidClass"
+}
+```
+
+## Notes
+
+- The created object will have default properties for its class
+- To create an object with custom properties, use [`create_object_with_properties`](/tools/create-object-with-properties)
+- The object is automatically parented after creation

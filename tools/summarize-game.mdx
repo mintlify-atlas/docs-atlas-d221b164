@@ -1,0 +1,124 @@
+---
+title: summarize_game
+description: Get a comprehensive summary of the game's structure and contents
+---
+
+## Description
+
+Returns a high-level overview of the entire game, including all services, script counts, instance totals, and direct children. This is useful for understanding the overall structure and complexity of a place at a glance.
+
+This tool scans all known services and provides counts of descendants, scripts, and direct children for each service. It may cap results at 50,000 descendants per service for performance.
+
+## HTTP Endpoint
+
+```
+POST /tool/summarize_game
+```
+
+## Request Parameters
+
+No parameters required.
+
+## Response Format
+
+<ResponseField name="placeName" type="string">
+  The name of the current place
+</ResponseField>
+
+<ResponseField name="placeId" type="number">
+  The place ID
+</ResponseField>
+
+<ResponseField name="services" type="array">
+  Array of service information objects
+  
+  <Expandable title="Service object">
+    <ResponseField name="name" type="string">
+      Service name (e.g., "Workspace", "ReplicatedStorage")
+    </ResponseField>
+    
+    <ResponseField name="className" type="string">
+      The class name of the service
+    </ResponseField>
+    
+    <ResponseField name="directChildren" type="number">
+      Number of immediate children
+    </ResponseField>
+    
+    <ResponseField name="totalDescendants" type="number">
+      Total number of descendants (all nested instances)
+    </ResponseField>
+    
+    <ResponseField name="scripts" type="number">
+      Number of Script, LocalScript, and ModuleScript instances
+    </ResponseField>
+    
+    <ResponseField name="capped" type="boolean" optional>
+      True if descendant count was capped at the limit
+    </ResponseField>
+    
+    <ResponseField name="note" type="string" optional>
+      Additional information (e.g., capping notice)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="totalScripts" type="number">
+  Total script count across all services
+</ResponseField>
+
+<ResponseField name="totalInstances" type="number">
+  Total instance count across all services
+</ResponseField>
+
+<ResponseField name="tip" type="string">
+  Helpful suggestion for next steps
+</ResponseField>
+
+## Example
+
+```typescript
+const response = await fetch('http://127.0.0.1:7766/tool/summarize_game', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({})
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "placeName": "My Adventure Game",
+//   "placeId": 123456789,
+//   "services": [
+//     {
+//       "name": "Workspace",
+//       "className": "Workspace",
+//       "directChildren": 12,
+//       "totalDescendants": 1543,
+//       "scripts": 8
+//     },
+//     {
+//       "name": "ReplicatedStorage",
+//       "className": "ReplicatedStorage",
+//       "directChildren": 5,
+//       "totalDescendants": 234,
+//       "scripts": 15
+//     }
+//   ],
+//   "totalScripts": 45,
+//   "totalInstances": 2891,
+//   "tip": "Use get_file_tree with a specific path and low depth to explore further."
+// }
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:329-387`:
+
+- Scans all known Roblox services
+- Counts scripts (Script, LocalScript, ModuleScript)
+- Caps descendant scanning at 50,000 per service for performance
+- Yields every 5,000 instances to prevent timeout
+- Only processes services in the `KNOWN_SERVICES` table

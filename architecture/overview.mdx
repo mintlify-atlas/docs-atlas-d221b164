@@ -1,0 +1,212 @@
+---
+title: 'Architecture Overview'
+description: 'System architecture, components, and data flow of RbxGenie'
+icon: 'diagram-project'
+---
+
+RbxGenie is a bridge between AI coding assistants (Claude, Cursor, OpenCode) and Roblox Studio, enabling automated manipulation of Roblox game objects, scripts, and properties through a tool-based API.
+
+## System Architecture
+
+RbxGenie consists of three main components that work together to enable AI-driven Roblox Studio automation:
+
+```mermaid
+graph LR
+    A[AI Assistant<br/>Claude/Cursor] --> B[MCP Server<br/>mcp.ts]
+    B --> C[HTTP Daemon<br/>server.ts + bridge.ts]
+    C --> D[Studio Plugin<br/>Lua]
+    D --> E[Roblox Studio<br/>DataModel]
+    E --> D
+    D --> C
+    C --> B
+    B --> A
+```
+
+<CardGroup cols={3}>
+  <Card title="MCP Server" icon="server" href="/architecture/mcp-server">
+    Model Context Protocol adapter for AI assistants
+  </Card>
+  <Card title="Node.js Daemon" icon="node-js" href="/architecture/daemon">
+    HTTP server with event-driven polling bridge
+  </Card>
+  <Card title="Studio Plugin" icon="puzzle-piece" href="/architecture/plugin">
+    Roblox Lua plugin with tool executors
+  </Card>
+</CardGroup>
+
+## Data Flow
+
+The complete request-response cycle follows this path:
+
+<Steps>
+  <Step title="AI Tool Call">
+    AI assistant (Claude/Cursor) calls a tool like `get_file_tree` or `set_property` through the MCP protocol
+  </Step>
+  
+  <Step title="MCP Translation">
+    MCP server (`mcp.ts`) receives the tool call, validates arguments with Zod schemas, and forwards to the daemon via HTTP POST to `http://127.0.0.1:7766/tool/{name}`
+  </Step>
+  
+  <Step title="Command Queueing">
+    HTTP daemon (`server.ts`) receives the request, generates a UUID, and enqueues the command in the bridge (`bridge.ts`) with a 120-second timeout
+  </Step>
+  
+  <Step title="Long Polling">
+    Studio plugin polls `GET /poll` endpoint (15-second long poll). When a command is available, it's dequeued and returned to the plugin
+  </Step>
+  
+  <Step title="Tool Execution">
+    Plugin's `Executor.lua` dispatches the tool to the appropriate tool module (InstanceTools, PropertyTools, etc.) and executes it against the Roblox DataModel
+  </Step>
+  
+  <Step title="Result Submission">
+    Plugin posts the result or error back to `POST /result` with the command ID
+  </Step>
+  
+  <Step title="Response Chain">
+    Bridge resolves the promise, daemon returns JSON response, MCP server formats it for the AI assistant
+  </Step>
+</Steps>
+
+## Component Communication
+
+### HTTP Endpoints
+
+The daemon exposes these endpoints on `http://127.0.0.1:7766`:
+
+| Endpoint | Method | Purpose | Used By |
+|----------|--------|---------|----------|
+| `/health` | GET | Health check and connection status | Plugin (connection loop) |
+| `/tool/:name` | POST | Submit a tool execution request | MCP server |
+| `/poll` | GET | Long-poll for pending commands (15s timeout) | Plugin (Bridge.lua) |
+| `/result` | POST | Submit command result or error | Plugin (Bridge.lua) |
+
+### Event-Driven Bridge
+
+The bridge (`bridge.ts:1`) maintains an in-memory queue of pending commands:
+
+```typescript
+interface PendingCommand {
+  id: string;              // UUID
+  tool: string;            // Tool name
+  args: Record<string, unknown>;
+  resolve: (value: unknown) => void;  // Promise resolver
+  reject: (reason: any) => void;      // Promise rejector
+  timer: NodeJS.Timeout;   // 120s timeout
+  _dispatched?: boolean;   // Dequeue marker
+}
+```
+
+<Info>
+The bridge uses an EventEmitter pattern with a `"enqueued"` event to wake up long-polling requests immediately when a new command arrives, avoiding the full 15-second wait.
+</Info>
+
+## Timeout Handling
+
+RbxGenie implements a multi-layer timeout strategy:
+
+<Tabs>
+  <Tab title="Command Timeout">
+    **120 seconds** — Commands timeout if not completed within 2 minutes
+    
+    Location: `bridge.ts:15`
+    ```typescript
+    const COMMAND_TIMEOUT_MS = 120_000;
+    ```
+  </Tab>
+  
+  <Tab title="Long Poll Timeout">
+    **15 seconds** — Poll requests return empty if no command is queued
+    
+    Location: `server.ts:23`
+    ```typescript
+    const LONG_POLL_TIMEOUT_MS = 15_000;
+    ```
+  </Tab>
+  
+  <Tab title="MCP Proxy Timeout">
+    **120 seconds** — MCP server aborts fetch if daemon doesn't respond
+    
+    Location: `mcp.ts:6`
+    ```typescript
+    const TOOL_TIMEOUT_MS = 120_000;
+    ```
+  </Tab>
+</Tabs>
+
+## Undo/Redo Support
+
+Write operations (non-read-only tools) are automatically wrapped in Roblox ChangeHistoryService recordings:
+
+```lua
+-- bridge.ts:106-116
+local recording = nil
+if not READ_ONLY_TOOLS[tool] then
+  recording = ChangeHistoryService:TryBeginRecording("RbxGenie: " .. tool)
+end
+
+local result, err = Executor.dispatch(tool, args)
+
+if recording then
+  ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
+end
+```
+
+<Check>
+All property changes, object creation, script edits, and other mutations can be undone with Ctrl+Z in Roblox Studio.
+</Check>
+
+## Error Handling
+
+Errors are propagated through the entire chain:
+
+1. **Tool execution error** → Lua `pcall` catches it → Posted to `/result` with `error` field
+2. **Path resolution error** → Returned as structured error from `PathResolver.resolve`
+3. **HTTP error** → Daemon returns 500 with `ok: false` and error message
+4. **Timeout** → Bridge rejects promise with `{ error, timeout: true, timeoutMs }`
+5. **MCP error** → Returned as `{ isError: true }` response to AI
+
+## Performance Characteristics
+
+<CardGroup cols={2}>
+  <Card title="Request Latency" icon="clock">
+    Typical: 50-200ms for simple queries  
+    Complex operations: 500ms-2s  
+    Worst case: 120s (timeout)
+  </Card>
+  
+  <Card title="Concurrency" icon="layer-group">
+    Single-threaded command execution  
+    One command at a time in Studio  
+    Queue size: Unlimited (memory-bound)
+  </Card>
+</CardGroup>
+
+<Warning>
+The plugin executes commands sequentially. Multiple simultaneous tool calls from the AI will queue up and execute one at a time. The bridge's in-memory queue is not persistent—restarting the daemon loses pending commands.
+</Warning>
+
+## Security Model
+
+- **Local-only**: Daemon binds to `127.0.0.1` only (`server.ts:108`)
+- **No authentication**: Assumes single-user local development environment
+- **Studio HttpService**: Plugin requires `HttpService` enabled in Studio settings
+- **Execution sandbox**: Lua code runs in Studio's edit-mode environment with full API access
+
+<Danger>
+The `execute_luau` tool can run arbitrary Lua code in Roblox Studio. Only use RbxGenie in trusted AI sessions. Do not expose the daemon to network access.
+</Danger>
+
+## Next Steps
+
+<CardGroup cols={3}>
+  <Card title="Node.js Daemon" icon="node-js" href="/architecture/daemon">
+    Learn about the HTTP server and bridge implementation
+  </Card>
+  <Card title="Studio Plugin" icon="puzzle-piece" href="/architecture/plugin">
+    Explore the Lua plugin architecture and tool executors
+  </Card>
+  <Card title="MCP Server" icon="server" href="/architecture/mcp-server">
+    Understand the Model Context Protocol adapter
+  </Card>
+</CardGroup>

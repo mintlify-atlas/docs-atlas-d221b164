@@ -1,0 +1,82 @@
+---
+title: 'run_server'
+description: 'Start server mode in Roblox Studio'
+---
+
+## Description
+
+Starts server mode in Roblox Studio ("Run" mode), which runs only the server-side code without a client. Useful for testing server scripts and backend logic. Requires StudioTestService to be available.
+
+## Endpoint
+
+```
+run_server
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if server mode was started successfully
+</ResponseField>
+
+<ResponseField name="mode" type="string">
+  Returns `"server"` to indicate the mode that was started
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if server mode could not be started
+</ResponseField>
+
+## Examples
+
+### Start server mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "server"
+}
+```
+
+### Already running
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "error": "Already running — stop first"
+}
+```
+
+### Service unavailable
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "error": "StudioTestService not available"
+}
+```
+
+## Notes
+
+- Server mode only runs server-side scripts
+- No client is spawned, so client scripts won't execute
+- Useful for testing ServerScriptService scripts
+- Must stop the session before starting another mode
+- Use `stop_play` to stop server mode

@@ -1,0 +1,111 @@
+---
+title: search_files
+description: Search for instances by name pattern
+---
+
+## Description
+
+Searches for instances whose names contain a specified query string. The search is case-insensitive and performs substring matching.
+
+You can optionally scope the search to a specific path and limit the number of results.
+
+## HTTP Endpoint
+
+```
+POST /tool/search_files
+```
+
+## Request Parameters
+
+<ParamField path="query" type="string" required>
+  The search query (case-insensitive substring match)
+</ParamField>
+
+<ParamField path="path" type="string" optional>
+  Root path to search within. Defaults to `game` (searches entire place). Examples: `"Workspace"`, `"ServerScriptService"`
+</ParamField>
+
+<ParamField path="limit" type="number" optional default="50">
+  Maximum number of results to return
+</ParamField>
+
+## Response Format
+
+<ResponseField name="results" type="array">
+  Array of matching instances
+  
+  <Expandable title="Result object">
+    <ResponseField name="path" type="string">
+      Full path to the instance (e.g., "Workspace.Model.Part")
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Name of the instance
+    </ResponseField>
+    
+    <ResponseField name="className" type="string">
+      Class name of the instance
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Number of results returned
+</ResponseField>
+
+<ResponseField name="truncated" type="boolean">
+  True if more results exist beyond the limit
+</ResponseField>
+
+<ResponseField name="error" type="string" optional>
+  Error message if path resolution failed
+</ResponseField>
+
+## Example
+
+```typescript
+const response = await fetch('http://127.0.0.1:7766/tool/search_files', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    query: 'weapon',
+    path: 'ReplicatedStorage',
+    limit: 20
+  })
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "results": [
+//     {
+//       "path": "ReplicatedStorage.Items.WeaponHandler",
+//       "name": "WeaponHandler",
+//       "className": "ModuleScript"
+//     },
+//     {
+//       "path": "ReplicatedStorage.Assets.Weapon1",
+//       "name": "Weapon1",
+//       "className": "Model"
+//     },
+//     {
+//       "path": "ReplicatedStorage.Assets.Weapon2",
+//       "name": "Weapon2",
+//       "className": "Model"
+//     }
+//   ],
+//   "count": 3,
+//   "truncated": false
+// }
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:97-130`:
+
+- Performs case-insensitive substring search using `string.find()`
+- Recursively scans all descendants
+- Stops searching when limit is reached
+- Returns full instance paths using `buildPath()`

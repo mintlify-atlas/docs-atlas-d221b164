@@ -1,0 +1,506 @@
+---
+title: Installation
+description: Complete installation guide for RbxGenie daemon, plugin, and MCP server
+keywords: ['installation', 'setup', 'daemon', 'plugin', 'mcp', 'build']
+---
+
+This guide covers all installation methods for RbxGenie, including development setup, production builds, and MCP server configuration.
+
+## System Requirements
+
+<CardGroup cols={2}>
+  <Card title="Node.js" icon="node-js">
+    Version 18 or higher required
+  </Card>
+  
+  <Card title="Roblox Studio" icon="r">
+    Latest version recommended
+  </Card>
+  
+  <Card title="Operating System" icon="desktop">
+    Windows, macOS, or Linux
+  </Card>
+  
+  <Card title="Git" icon="git">
+    For cloning the repository
+  </Card>
+</CardGroup>
+
+## Development Setup
+
+For active development with hot-reload and TypeScript compilation.
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/nnaridz/RbxGenie.git
+    cd RbxGenie
+    ```
+  </Step>
+  
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+    
+    This installs:
+    - `express` - HTTP server
+    - `@modelcontextprotocol/sdk` - MCP protocol support
+    - `uuid` - Command ID generation
+    - `zod` - Schema validation
+    - TypeScript and development tools
+  </Step>
+  
+  <Step title="Start the daemon in development mode">
+    ```bash
+    npm run dev
+    ```
+    
+    This uses `ts-node-dev` for automatic restarts on file changes.
+    
+    <Tip>
+      Development mode provides better error messages and source maps.
+    </Tip>
+  </Step>
+  
+  <Step title="Bundle and install the plugin">
+    ```bash
+    npm run bundle:install
+    ```
+    
+    This bundles the plugin and copies it to your Roblox Plugins folder.
+  </Step>
+</Steps>
+
+<Check>
+  Development setup complete! The daemon will restart automatically when you modify TypeScript files.
+</Check>
+
+## Production Build
+
+For deployment or standalone distribution.
+
+### Daemon Executable
+
+Build a standalone executable that doesn't require Node.js:
+
+<Tabs>
+  <Tab title="Windows (BUILD.cmd)">
+    Run the provided build script:
+    
+    ```cmd
+    BUILD.cmd
+    ```
+    
+    This script:
+    1. Bundles the plugin → `dist/RbxGenie.plugin.lua`
+    2. Copies plugin to `%LOCALAPPDATA%\Roblox\Plugins\RbxGenie.lua`
+    3. Compiles TypeScript → `.build/` directory
+    4. Packages daemon → `dist/RbxGenie.exe` (using `@yao-pkg/pkg`)
+    5. Cleans up temporary files
+    
+    <Note>
+      The EXE is self-contained and can be distributed without Node.js installed.
+    </Note>
+  </Tab>
+  
+  <Tab title="Manual Build">
+    <Steps>
+      <Step title="Build TypeScript">
+        ```bash
+        npm run build
+        ```
+        
+        Compiles TypeScript to `dist/` directory.
+      </Step>
+      
+      <Step title="Bundle the plugin">
+        ```bash
+        npm run bundle
+        ```
+        
+        Creates `dist/RbxGenie.plugin.lua`.
+      </Step>
+      
+      <Step title="Package to executable (optional)">
+        ```bash
+        npx @yao-pkg/pkg dist/server.js --targets node18-win-x64 --output dist/RbxGenie.exe --compress GZip
+        ```
+        
+        Replace `node18-win-x64` with:
+        - `node18-macos-x64` for macOS Intel
+        - `node18-macos-arm64` for macOS Apple Silicon
+        - `node18-linux-x64` for Linux
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+### Plugin Installation
+
+Install the bundled plugin to Roblox Studio:
+
+<Tabs>
+  <Tab title="Windows">
+    Copy `dist/RbxGenie.plugin.lua` to:
+    
+    ```
+    %LOCALAPPDATA%\Roblox\Plugins\RbxGenie.lua
+    ```
+    
+    Or use the npm script:
+    ```bash
+    npm run bundle:install
+    ```
+  </Tab>
+  
+  <Tab title="macOS">
+    Copy `dist/RbxGenie.plugin.lua` to:
+    
+    ```
+    ~/Documents/Roblox/Plugins/RbxGenie.lua
+    ```
+  </Tab>
+  
+  <Tab title="Linux">
+    Copy `dist/RbxGenie.plugin.lua` to:
+    
+    ```
+    ~/.local/share/Roblox/Plugins/RbxGenie.lua
+    ```
+    
+    <Note>
+      Exact path may vary depending on your Roblox installation method.
+    </Note>
+  </Tab>
+</Tabs>
+
+<Warning>
+  You must restart Roblox Studio after installing or updating the plugin.
+</Warning>
+
+## MCP Server Setup
+
+Enable RbxGenie as an MCP server for Claude Desktop or Cursor.
+
+<Info>
+  The daemon must be running before you can use the MCP server.
+</Info>
+
+### Automatic Configuration
+
+The easiest way to set up MCP integration:
+
+<Steps>
+  <Step title="Start the daemon">
+    ```bash
+    npm run dev
+    ```
+    
+    <Warning>
+      The daemon must be running for MCP to work.
+    </Warning>
+  </Step>
+  
+  <Step title="Build the MCP server">
+    ```bash
+    npm run build
+    ```
+  </Step>
+  
+  <Step title="Run the auto-installer">
+    ```bash
+    npm run install-mcp
+    ```
+    
+    This automatically configures:
+    - Claude Desktop (`%APPDATA%/Claude/claude_desktop_config.json`)
+    - Cursor (`%APPDATA%/Cursor/User/globalStorage/rooveterinaryinc.roo-cline/settings/cline_mcp_settings.json`)
+  </Step>
+  
+  <Step title="Restart your editor">
+    Restart Claude Desktop or Cursor to load the new MCP server.
+  </Step>
+</Steps>
+
+<Check>
+  You should now see RbxGenie tools available in Claude or Cursor!
+</Check>
+
+### Manual MCP Configuration
+
+If the auto-installer doesn't work, configure manually:
+
+<Tabs>
+  <Tab title="Claude Desktop">
+    Edit `%APPDATA%/Claude/claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+    
+    ```json claude_desktop_config.json
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["C:/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+    
+    Replace `C:/path/to/RbxGenie` with your actual installation path.
+    
+    <Tip>
+      Use forward slashes (`/`) even on Windows in the JSON configuration.
+    </Tip>
+  </Tab>
+  
+  <Tab title="Cursor / Cline">
+    Edit Cline MCP settings at:
+    
+    **Windows:** `%APPDATA%/Cursor/User/globalStorage/rooveterinaryinc.roo-cline/settings/cline_mcp_settings.json`
+    
+    **macOS:** `~/Library/Application Support/Cursor/User/globalStorage/rooveterinaryinc.roo-cline/settings/cline_mcp_settings.json`
+    
+    ```json cline_mcp_settings.json
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Other MCP Clients">
+    Any MCP-compatible client can connect to RbxGenie:
+    
+    ```json
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["/absolute/path/to/RbxGenie/dist/mcp.js"],
+          "env": {
+            "RBXGENIE_PORT": "7766"
+          }
+        }
+      }
+    }
+    ```
+    
+    The MCP server communicates with the daemon via HTTP, so the daemon must be running.
+  </Tab>
+</Tabs>
+
+### Verify MCP Installation
+
+Test that MCP is working:
+
+1. Start the daemon: `npm run dev`
+2. Open Roblox Studio with a place
+3. Open Claude Desktop or Cursor
+4. Try asking: "Use RbxGenie to get the place info"
+
+<Check>
+  Claude should call the `get_place_info` tool and return your place information.
+</Check>
+
+## Package.json Scripts Reference
+
+All available npm scripts:
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| `dev` | `ts-node-dev --respawn --transpile-only src/server.ts` | Start daemon with hot-reload |
+| `build` | `tsc` | Compile TypeScript to `dist/` |
+| `start` | `node dist/server.js` | Run compiled daemon |
+| `mcp` | `node dist/mcp.js` | Run MCP server (requires built code) |
+| `install-mcp` | `ts-node src/install.ts` | Auto-configure Claude/Cursor |
+| `bundle` | `node scripts/bundle.js` | Bundle plugin to `dist/RbxGenie.plugin.lua` |
+| `bundle:install` | `node scripts/bundle.js && copy ...` | Bundle and install plugin (Windows) |
+
+## File Structure
+
+After installation, your directory should look like this:
+
+```
+RbxGenie/
+├── package.json           # Dependencies and scripts
+├── tsconfig.json          # TypeScript configuration
+├── BUILD.cmd              # Windows build script
+├── START.cmd              # Windows start script
+├── src/
+│   ├── server.ts          # Main daemon entry point
+│   ├── bridge.ts          # Command queue + event bridge
+│   ├── mcp.ts             # MCP protocol implementation
+│   ├── install.ts         # MCP auto-installer
+│   └── types.ts           # TypeScript type definitions
+├── plugin/
+│   ├── init.server.lua    # Plugin bootstrap
+│   ├── Bridge.lua         # HTTP long-poll loop
+│   ├── Executor.lua       # Tool dispatch table
+│   ├── UI.lua             # Dock widget interface
+│   ├── PathResolver.lua   # Path notation resolver
+│   ├── ValueSerializer.lua # JSON ↔ Roblox type converter
+│   └── tools/             # 53 tool implementations
+├── scripts/
+│   └── bundle.js          # Plugin bundler script
+└── dist/                  # Build output
+    ├── server.js          # Compiled daemon
+    ├── mcp.js             # Compiled MCP server
+    ├── RbxGenie.plugin.lua # Bundled plugin
+    └── RbxGenie.exe       # Standalone executable (optional)
+```
+
+## Environment Variables
+
+Optional environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `7766` | Daemon HTTP server port |
+| `HOST` | `127.0.0.1` | Daemon bind address |
+| `TIMEOUT` | `120000` | Command timeout in milliseconds |
+
+Set environment variables before starting the daemon:
+
+<CodeGroup>
+
+```bash Linux/macOS
+export PORT=8080
+npm run dev
+```
+
+```cmd Windows (CMD)
+set PORT=8080
+npm run dev
+```
+
+```powershell Windows (PowerShell)
+$env:PORT = "8080"
+npm run dev
+```
+
+</CodeGroup>
+
+<Warning>
+  If you change the port, you must also update the plugin's HTTP endpoint in `plugin/Bridge.lua`.
+</Warning>
+
+## Updating RbxGenie
+
+To update to the latest version:
+
+<Steps>
+  <Step title="Pull latest changes">
+    ```bash
+    git pull origin main
+    ```
+  </Step>
+  
+  <Step title="Update dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  
+  <Step title="Rebuild and reinstall">
+    ```bash
+    npm run build
+    npm run bundle:install
+    ```
+  </Step>
+  
+  <Step title="Restart daemon and Studio">
+    - Stop the daemon (Ctrl+C)
+    - Restart with `npm run dev`
+    - Restart Roblox Studio to load the new plugin
+  </Step>
+</Steps>
+
+## Uninstallation
+
+To remove RbxGenie:
+
+<Steps>
+  <Step title="Stop the daemon">
+    Press Ctrl+C in the daemon terminal.
+  </Step>
+  
+  <Step title="Remove the plugin">
+    Delete `RbxGenie.lua` from your Roblox Plugins folder:
+    
+    - Windows: `%LOCALAPPDATA%\Roblox\Plugins\RbxGenie.lua`
+    - macOS: `~/Documents/Roblox/Plugins/RbxGenie.lua`
+  </Step>
+  
+  <Step title="Remove MCP configuration (optional)">
+    Edit Claude Desktop or Cursor MCP settings and remove the `RbxGenie` entry.
+  </Step>
+  
+  <Step title="Delete the repository (optional)">
+    ```bash
+    rm -rf RbxGenie
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Follow the quickstart guide to make your first tool call
+  </Card>
+  
+  <Card title="MCP Integration" icon="plug" href="/integration/claude-desktop">
+    Learn how to use RbxGenie with Claude Desktop
+  </Card>
+  
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Understand how the daemon and plugin work together
+  </Card>
+  
+  <Card title="Tools Reference" icon="book" href="/tools/summarize-game">
+    Explore all 53 available tools
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="npm install fails" icon="triangle-exclamation">
+    - Ensure Node.js 18+ is installed: `node --version`
+    - Clear npm cache: `npm cache clean --force`
+    - Delete `node_modules` and `package-lock.json`, then run `npm install` again
+    - Check for network/proxy issues blocking npm registry access
+  </Accordion>
+  
+  <Accordion title="TypeScript compilation errors" icon="code">
+    - Ensure TypeScript is installed: `npm install -g typescript`
+    - Check TypeScript version: `tsc --version` (should be 5.4.5 or compatible)
+    - Try: `npm run build -- --force`
+  </Accordion>
+  
+  <Accordion title="Plugin doesn't load in Studio" icon="puzzle-piece">
+    - Verify the plugin file has a `.lua` extension
+    - Check Roblox Studio Output window for error messages
+    - Ensure the plugin was copied to the correct directory
+    - Try manually opening the plugin in Studio's Plugin Manager
+  </Accordion>
+  
+  <Accordion title="MCP server not appearing in Claude" icon="plug">
+    - Verify `dist/mcp.js` exists (run `npm run build`)
+    - Check that the path in `claude_desktop_config.json` is absolute and correct
+    - Restart Claude Desktop completely
+    - Check Claude's logs: `%APPDATA%/Claude/logs/mcp.log` (Windows) or `~/Library/Logs/Claude/mcp.log` (macOS)
+  </Accordion>
+  
+  <Accordion title="BUILD.cmd fails on Windows" icon="windows">
+    Common issues:
+    - **Node.js not in PATH:** Add Node.js to your system PATH
+    - **npx command not found:** Reinstall Node.js with npm included
+    - **Permission denied:** Run as Administrator
+    - **TypeScript errors:** Run `npm install` first to ensure all dependencies are installed
+  </Accordion>
+</AccordionGroup>

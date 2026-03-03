@@ -1,0 +1,77 @@
+---
+title: 'get_tags'
+description: 'Get all tags on an instance'
+---
+
+## Description
+
+Retrieves all CollectionService tags applied to a specific instance.
+
+## Endpoint
+
+```
+get_tags
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Enemy")
+</ParamField>
+
+## Response
+
+<ResponseField name="tags" type="array">
+  An array of tag strings applied to the instance
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Examples
+
+### Get tags from an instance
+
+```json
+{
+  "path": "Workspace.Enemy"
+}
+```
+
+Response:
+```json
+{
+  "tags": ["Enemy", "Hostile", "Spawnable"]
+}
+```
+
+### Instance with no tags
+
+```json
+{
+  "path": "Workspace.EmptyPart"
+}
+```
+
+Response:
+```json
+{
+  "tags": []
+}
+```
+
+### Error handling
+
+```json
+{
+  "path": "Workspace.NonExistent"
+}
+```
+
+Response:
+```json
+{
+  "error": "Instance not found: Workspace.NonExistent"
+}
+```

@@ -1,0 +1,201 @@
+---
+title: RbxGenie
+description: AI-powered code tool for Roblox Studio with daemon + plugin architecture and MCP support
+keywords: ['roblox', 'ai', 'automation', 'mcp', 'claude', 'studio']
+---
+
+<img
+  className="block dark:hidden"
+  src="/images/hero-light.svg"
+  alt="RbxGenie Hero Light"
+/>
+<img
+  className="hidden dark:block"
+  src="/images/hero-dark.svg"
+  alt="RbxGenie Hero Dark"
+/>
+
+## What is RbxGenie?
+
+RbxGenie is an AI Vibe Code tool that connects AI agents directly to Roblox Studio. It provides a daemon + plugin architecture with MCP (Model Context Protocol) support, enabling AI assistants like Claude to read, modify, and execute code in your Roblox projects.
+
+All operations are **undoable** via Ctrl+Z thanks to ChangeHistoryService integration.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="53 Powerful Tools" icon="wrench">
+    Read and modify instances, properties, scripts, attributes, tags, and more. Execute Luau code and automate playtesting.
+  </Card>
+  
+  <Card title="MCP Server Support" icon="plug">
+    Native integration with Claude Desktop and Cursor through the Model Context Protocol.
+  </Card>
+  
+  <Card title="HTTP API" icon="code">
+    Direct REST API access for custom AI agents, scripts, or any HTTP client.
+  </Card>
+  
+  <Card title="Event-Driven Bridge" icon="bolt">
+    Efficient long-polling architecture between the Node.js daemon and Roblox Studio plugin.
+  </Card>
+  
+  <Card title="Full Undo Support" icon="rotate-left">
+    All AI changes are tracked via ChangeHistoryService. Undo with Ctrl+Z.
+  </Card>
+  
+  <Card title="Type-Safe Serialization" icon="shield">
+    Automatic conversion between JSON and Roblox types (Vector3, CFrame, Color3, UDim2, etc.).
+  </Card>
+</CardGroup>
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[AI Agent / Claude] -->|MCP/HTTP| B[Daemon :7766]
+    B -->|Long Poll| C[Roblox Studio Plugin]
+    C -->|Execute| D[Game Instance]
+    C -->|Result| B
+    B -->|Response| A
+```
+
+1. **AI Agent** sends a tool request via MCP or HTTP
+2. **Daemon** (Node.js on port 7766) queues the command
+3. **Plugin** polls for commands, executes in Roblox Studio
+4. **Results** flow back through the daemon to the AI agent
+
+## Architecture Overview
+
+RbxGenie consists of three main components:
+
+<Steps>
+  <Step title="Daemon (Node.js)">
+    Express server running on `http://127.0.0.1:7766` that manages command queuing and provides both HTTP and MCP interfaces.
+  </Step>
+  
+  <Step title="Plugin (Lua)">
+    Roblox Studio plugin that polls the daemon for commands, executes them using 53 specialized tools, and returns results.
+  </Step>
+  
+  <Step title="MCP Server">
+    Optional stdio transport layer that exposes all tools to Claude Desktop and Cursor via the Model Context Protocol.
+  </Step>
+</Steps>
+
+<Note>
+  All operations are wrapped in `ChangeHistoryService.SetWaypoint` for full undo/redo support.
+</Note>
+
+## Quick Example
+
+Create a part and set its properties:
+
+<CodeGroup>
+
+```bash HTTP API
+curl -X POST http://127.0.0.1:7766/tool/create_object_with_properties \
+  -H "Content-Type: application/json" \
+  -d '{
+    "path": "Workspace",
+    "className": "Part",
+    "properties": {
+      "Name": "MyPart",
+      "Size": {"type":"Vector3","value":[10,5,10]},
+      "Position": {"type":"Vector3","value":[0,5,0]},
+      "BrickColor": {"type":"BrickColor","value":"Bright red"},
+      "Anchored": true
+    }
+  }'
+```
+
+```python Python Client
+import requests
+
+response = requests.post(
+    "http://127.0.0.1:7766/tool/create_object_with_properties",
+    json={
+        "path": "Workspace",
+        "className": "Part",
+        "properties": {
+            "Name": "MyPart",
+            "Size": {"type":"Vector3","value":[10,5,10]},
+            "Position": {"type":"Vector3","value":[0,5,0]},
+            "BrickColor": {"type":"BrickColor","value":"Bright red"},
+            "Anchored": True
+        }
+    }
+)
+
+print(response.json())
+```
+
+```javascript Node.js Client
+const response = await fetch(
+  "http://127.0.0.1:7766/tool/create_object_with_properties",
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      path: "Workspace",
+      className: "Part",
+      properties: {
+        Name: "MyPart",
+        Size: { type: "Vector3", value: [10, 5, 10] },
+        Position: { type: "Vector3", value: [0, 5, 0] },
+        BrickColor: { type: "BrickColor", value: "Bright red" },
+        Anchored: true
+      }
+    })
+  }
+);
+
+const result = await response.json();
+console.log(result);
+```
+
+</CodeGroup>
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="AI-Assisted Game Development">
+    Use Claude or other AI assistants to generate and modify game objects, scripts, and UI elements through natural language.
+  </Accordion>
+  
+  <Accordion title="Automated Testing">
+    Write scripts that use the playtest tools to automatically test game mechanics and capture results.
+  </Accordion>
+  
+  <Accordion title="Bulk Operations">
+    Modify hundreds of instances at once using mass operations (mass_set_property, mass_create_objects, etc.).
+  </Accordion>
+  
+  <Accordion title="Code Generation">
+    Generate scripts with AI and inject them directly into your game using set_script_source.
+  </Accordion>
+  
+  <Accordion title="Custom Tooling">
+    Build custom editors, validators, or migration scripts using the HTTP API.
+  </Accordion>
+</AccordionGroup>
+
+## Ready to Get Started?
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get RbxGenie running in under 5 minutes
+  </Card>
+  
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed installation guide for all components
+  </Card>
+  
+  <Card title="Tools Reference" icon="book" href="/tools/summarize-game">
+    Explore all 53 available tools
+  </Card>
+  
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Deep dive into how RbxGenie works
+  </Card>
+</CardGroup>

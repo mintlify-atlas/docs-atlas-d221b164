@@ -1,0 +1,122 @@
+---
+title: get_instance_children
+description: Get children of a specific instance
+---
+
+## Description
+
+Returns the children of a specified instance. You can optionally request recursive traversal to get all descendants, or just immediate children.
+
+Each child includes its path, name, class name, and child count.
+
+## HTTP Endpoint
+
+```
+POST /tool/get_instance_children
+```
+
+## Request Parameters
+
+<ParamField path="path" type="string" required>
+  Path to the parent instance. Examples: `"Workspace"`, `"ReplicatedStorage.Items"`
+</ParamField>
+
+<ParamField path="recursive" type="boolean" optional default="false">
+  If true, returns all descendants recursively. If false, returns only immediate children.
+</ParamField>
+
+<ParamField path="limit" type="number" optional default="200">
+  Maximum number of children to return (only applies when recursive=true)
+</ParamField>
+
+## Response Format
+
+<ResponseField name="children" type="array">
+  Array of child instances
+  
+  <Expandable title="Child object">
+    <ResponseField name="path" type="string">
+      Full path to the child instance
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Name of the child
+    </ResponseField>
+    
+    <ResponseField name="className" type="string">
+      Class name of the child
+    </ResponseField>
+    
+    <ResponseField name="childCount" type="number">
+      Number of immediate children this child has
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Number of children returned
+</ResponseField>
+
+<ResponseField name="truncated" type="boolean" optional>
+  True if results were truncated due to limit (only in recursive mode)
+</ResponseField>
+
+<ResponseField name="error" type="string" optional>
+  Error message if path resolution failed
+</ResponseField>
+
+## Example
+
+```typescript
+// Get immediate children only
+const response = await fetch('http://127.0.0.1:7766/tool/get_instance_children', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    path: 'ReplicatedStorage',
+    recursive: false
+  })
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "children": [
+//     {
+//       "path": "ReplicatedStorage.Items",
+//       "name": "Items",
+//       "className": "Folder",
+//       "childCount": 5
+//     },
+//     {
+//       "path": "ReplicatedStorage.Modules",
+//       "name": "Modules",
+//       "className": "Folder",
+//       "childCount": 8
+//     }
+//   ],
+//   "count": 2
+// }
+
+// Get all descendants recursively
+const recursive = await fetch('http://127.0.0.1:7766/tool/get_instance_children', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    path: 'ReplicatedStorage.Items',
+    recursive: true,
+    limit: 100
+  })
+});
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:194-233`:
+
+- Non-recursive mode returns immediate children using `GetChildren()`
+- Recursive mode traverses all descendants
+- Limit only applies in recursive mode
+- Returns full paths using `buildPath()`

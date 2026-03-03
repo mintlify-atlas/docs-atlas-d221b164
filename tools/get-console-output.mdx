@@ -1,0 +1,99 @@
+---
+title: 'get_console_output'
+description: 'Get recent console output messages'
+---
+
+## Description
+
+Retrieves recent console output messages captured by the LogService listener. Maintains a buffer of the last 500 messages. Messages are captured from all sources except those prefixed with `[RbxGenie]`.
+
+## Endpoint
+
+```
+get_console_output
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Always returns `true`
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  The number of messages in the output buffer
+</ResponseField>
+
+<ResponseField name="output" type="array">
+  Array of console message objects
+</ResponseField>
+
+<ResponseField name="output[].level" type="string">
+  The message level: `"output"`, `"info"`, `"warning"`, or `"error"`
+</ResponseField>
+
+<ResponseField name="output[].message" type="string">
+  The message content
+</ResponseField>
+
+<ResponseField name="output[].ts" type="number">
+  Timestamp in seconds from `os.clock()`
+</ResponseField>
+
+## Examples
+
+### Get console output
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "count": 3,
+  "output": [
+    {
+      "level": "output",
+      "message": "Game started",
+      "ts": 123.456
+    },
+    {
+      "level": "warning",
+      "message": "Deprecated function called",
+      "ts": 124.789
+    },
+    {
+      "level": "error",
+      "message": "Failed to load asset",
+      "ts": 125.123
+    }
+  ]
+}
+```
+
+### Empty buffer
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "count": 0,
+  "output": []
+}
+```
+
+## Notes
+
+- The buffer maintains a maximum of 500 messages
+- Older messages are automatically removed when the buffer is full
+- Messages prefixed with `[RbxGenie]` are filtered out
+- Timestamps are relative to `os.clock()` and reset each session

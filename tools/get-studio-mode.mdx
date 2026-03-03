@@ -1,0 +1,85 @@
+---
+title: 'get_studio_mode'
+description: 'Get the current Studio execution mode'
+---
+
+## Description
+
+Returns the current execution mode of Roblox Studio: edit, play, or server.
+
+## Endpoint
+
+```
+get_studio_mode
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Always returns `true`
+</ResponseField>
+
+<ResponseField name="mode" type="string">
+  The current mode: `"edit"`, `"play"`, or `"server"`
+</ResponseField>
+
+## Mode Values
+
+- **edit**: Studio is in edit mode (not running)
+- **play**: Studio is in play mode (client + server)
+- **server**: Studio is in server-only mode (no client)
+
+## Examples
+
+### In edit mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "edit"
+}
+```
+
+### In play mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "play"
+}
+```
+
+### In server mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "server"
+}
+```
+
+## Use Cases
+
+- Check if Studio is running before starting a test
+- Verify mode after starting or stopping play mode
+- Conditional logic based on current execution context
+- Debugging state issues

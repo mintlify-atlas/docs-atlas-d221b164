@@ -1,0 +1,98 @@
+---
+title: "set_property"
+description: "Set a property value on a single instance"
+---
+
+## Description
+
+Sets a property value on a single Roblox instance identified by its path. The value is automatically converted from JSON format to the appropriate Roblox data type.
+
+## HTTP Endpoint
+
+```
+POST /tools/set_property
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "game.Workspace.Part")
+</ParamField>
+
+<ParamField path="property" type="string" required>
+  The name of the property to set (e.g., "Name", "Position", "Transparency")
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to set. Will be automatically converted from JSON to the appropriate Roblox type.
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the property was successfully set
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed (path not found, property doesn't exist, invalid value, etc.)
+</ResponseField>
+
+## Code Examples
+
+### Set a string property
+
+```json
+{
+  "path": "game.Workspace.Part",
+  "property": "Name",
+  "value": "MyPart"
+}
+```
+
+### Set a numeric property
+
+```json
+{
+  "path": "game.Workspace.Part",
+  "property": "Transparency",
+  "value": 0.5
+}
+```
+
+### Set a Vector3 property
+
+```json
+{
+  "path": "game.Workspace.Part",
+  "property": "Position",
+  "value": { "x": 10, "y": 5, "z": 0 }
+}
+```
+
+### Set a Color3 property
+
+```json
+{
+  "path": "game.Workspace.Part",
+  "property": "Color",
+  "value": { "r": 1, "g": 0, "b": 0 }
+}
+```
+
+## Example Response
+
+### Success
+
+```json
+{
+  "ok": true
+}
+```
+
+### Error
+
+```json
+{
+  "error": "Path not found: game.Workspace.NonexistentPart"
+}
+```

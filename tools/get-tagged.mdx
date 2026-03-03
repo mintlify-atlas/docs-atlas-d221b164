@@ -1,0 +1,103 @@
+---
+title: 'get_tagged'
+description: 'Get all instances with a specific tag'
+---
+
+## Description
+
+Retrieves all instances in the game that have been tagged with a specific CollectionService tag. Returns the path, class name, and other metadata for each instance.
+
+## Endpoint
+
+```
+get_tagged
+```
+
+## Parameters
+
+<ParamField path="tag" type="string" required>
+  The tag name to search for
+</ParamField>
+
+## Response
+
+<ResponseField name="instances" type="array">
+  An array of objects representing each tagged instance
+</ResponseField>
+
+<ResponseField name="instances[].path" type="string">
+  The full path to the instance (e.g., "Workspace.Enemy1")
+</ResponseField>
+
+<ResponseField name="instances[].className" type="string">
+  The class name of the instance (e.g., "Part", "Model", "Script")
+</ResponseField>
+
+## Examples
+
+### Find all enemies
+
+```json
+{
+  "tag": "Enemy"
+}
+```
+
+Response:
+```json
+{
+  "instances": [
+    {
+      "path": "Workspace.Enemy1",
+      "className": "Model"
+    },
+    {
+      "path": "Workspace.Enemy2",
+      "className": "Model"
+    },
+    {
+      "path": "ReplicatedStorage.EnemyTemplate",
+      "className": "Model"
+    }
+  ]
+}
+```
+
+### Find all collectibles
+
+```json
+{
+  "tag": "Collectible"
+}
+```
+
+Response:
+```json
+{
+  "instances": [
+    {
+      "path": "Workspace.Coins.Coin1",
+      "className": "Part"
+    },
+    {
+      "path": "Workspace.Coins.Coin2",
+      "className": "Part"
+    }
+  ]
+}
+```
+
+### No instances with tag
+
+```json
+{
+  "tag": "NonExistentTag"
+}
+```
+
+Response:
+```json
+{
+  "instances": []
+}
+```

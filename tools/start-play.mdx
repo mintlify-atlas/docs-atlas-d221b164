@@ -1,0 +1,81 @@
+---
+title: 'start_play'
+description: 'Start play mode in Roblox Studio'
+---
+
+## Description
+
+Starts play mode in Roblox Studio, equivalent to clicking the "Play" button. Requires StudioTestService to be available.
+
+## Endpoint
+
+```
+start_play
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if play mode was started successfully
+</ResponseField>
+
+<ResponseField name="mode" type="string">
+  Returns `"play"` to indicate the mode that was started
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if play mode could not be started
+</ResponseField>
+
+## Examples
+
+### Start play mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "play"
+}
+```
+
+### Already running
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "error": "Already running — stop first"
+}
+```
+
+### Service unavailable
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "error": "StudioTestService not available"
+}
+```
+
+## Notes
+
+- The operation is asynchronous and returns immediately
+- You must stop play mode before starting it again
+- Use `get_studio_mode` to check the current mode
+- Use `stop_play` to stop the current session

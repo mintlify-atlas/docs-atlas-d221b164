@@ -1,0 +1,75 @@
+---
+title: get_place_info
+description: Get current place metadata and information
+---
+
+## Description
+
+Returns metadata about the current Roblox place, including place ID, game ID, version, creator information, and place name.
+
+## HTTP Endpoint
+
+```
+POST /tool/get_place_info
+```
+
+## Request Parameters
+
+No parameters required.
+
+## Response Format
+
+<ResponseField name="placeId" type="number">
+  The unique place ID
+</ResponseField>
+
+<ResponseField name="gameId" type="number">
+  The game (universe) ID this place belongs to
+</ResponseField>
+
+<ResponseField name="placeName" type="string">
+  The name of the place
+</ResponseField>
+
+<ResponseField name="placeVersion" type="number">
+  The current version number of the place
+</ResponseField>
+
+<ResponseField name="creatorId" type="number">
+  The user ID or group ID of the creator
+</ResponseField>
+
+<ResponseField name="creatorType" type="string">
+  Either "User" or "Group"
+</ResponseField>
+
+## Example
+
+```typescript
+const response = await fetch('http://127.0.0.1:7766/tool/get_place_info', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({})
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "placeId": 123456789,
+//   "gameId": 987654321,
+//   "placeName": "My Awesome Game",
+//   "placeVersion": 142,
+//   "creatorId": 555666,
+//   "creatorType": "User"
+// }
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:52-61`:
+
+- Reads properties directly from the `game` object
+- Converts `CreatorType` enum to string
+- Always succeeds (no error cases)

@@ -1,0 +1,450 @@
+---
+title: 'HTTP API Reference'
+description: 'Direct HTTP API usage for RbxGenie daemon'
+icon: 'globe'
+---
+
+## Overview
+
+The RbxGenie daemon exposes a REST API on `http://127.0.0.1:7766` that allows any HTTP client to invoke Roblox Studio tools. This is the foundation for MCP integration and custom AI agents.
+
+<Info>
+  The daemon uses an event-driven long-polling architecture to bridge HTTP requests with the Roblox Studio plugin.
+</Info>
+
+## Base URL
+
+```
+http://127.0.0.1:7766
+```
+
+Default port: `7766`
+
+To use a custom port, set the `PORT` environment variable before starting the daemon:
+
+```bash
+PORT=8080 npm run dev
+```
+
+## Authentication
+
+The API currently **does not require authentication** — it binds to `127.0.0.1` (localhost only) for security.
+
+<Warning>
+  Do not expose the daemon to the network without adding authentication. Anyone with access to the API can modify your Roblox Studio place.
+</Warning>
+
+## Endpoints
+
+### POST /tool/:name
+
+Invoke a tool by name.
+
+**URL Parameters:**
+- `name` (string) — Tool name (e.g., `get_file_tree`, `set_property`, `execute_luau`)
+
+**Request Body:**
+- JSON object containing tool-specific arguments
+
+**Response:**
+- `200 OK` — Tool executed successfully
+- `500 Internal Server Error` — Tool failed or timed out
+
+**Timeout:**
+- 120 seconds (2 minutes)
+
+<CodeGroup>
+```bash cURL Example
+curl -X POST http://127.0.0.1:7766/tool/get_place_info \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+```javascript Fetch API
+const response = await fetch('http://127.0.0.1:7766/tool/get_place_info', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({})
+});
+const data = await response.json();
+console.log(data);
+```
+
+```python Python
+import requests
+
+response = requests.post(
+    'http://127.0.0.1:7766/tool/get_place_info',
+    json={}
+)
+data = response.json()
+print(data)
+```
+</CodeGroup>
+
+#### Success Response
+
+```json
+{
+  "ok": true,
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "result": {
+    "PlaceId": 1234567890,
+    "Name": "MyPlace",
+    "CreatorType": "User",
+    "CreatorId": 123456
+  }
+}
+```
+
+**Fields:**
+- `ok` (boolean) — Always `true` on success
+- `id` (string) — Unique command ID (UUID)
+- `result` (any) — Tool-specific result data
+
+#### Error Response
+
+```json
+{
+  "ok": false,
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "error": "Instance not found: Workspace.NonExistent",
+  "timeout": false
+}
+```
+
+**Fields:**
+- `ok` (boolean) — Always `false` on error
+- `id` (string) — Unique command ID (UUID)
+- `error` (string) — Error message
+- `timeout` (boolean) — `true` if the command timed out
+- `timeoutMs` (number) — Timeout duration in milliseconds (present if `timeout: true`)
+
+### GET /health
+
+Health check endpoint.
+
+**Response:**
+```json
+{
+  "ok": true,
+  "service": "RbxGenie",
+  "port": 7766
+}
+```
+
+Use this to verify the daemon is running:
+
+```bash
+curl http://127.0.0.1:7766/health
+```
+
+### GET /poll
+
+**Internal endpoint** used by the Roblox Studio plugin to poll for pending commands.
+
+<Warning>
+  Do not call this endpoint from external clients. It is designed for the plugin's long-polling loop.
+</Warning>
+
+**Behavior:**
+- Returns immediately if a command is queued
+- Waits up to 15 seconds if no command is available
+- Returns `{ "hasCommand": false }` on timeout
+
+### POST /result
+
+**Internal endpoint** used by the Roblox Studio plugin to return command results.
+
+<Warning>
+  Do not call this endpoint from external clients. It is designed for the plugin to resolve pending commands.
+</Warning>
+
+## Request Format
+
+All tool invocations use the same format:
+
+```http
+POST /tool/<tool_name>
+Content-Type: application/json
+
+{ ...args }
+```
+
+### Examples
+
+<CodeGroup>
+```json Get file tree
+POST /tool/get_file_tree
+
+{
+  "root": "Workspace",
+  "depth": 2
+}
+```
+
+```json Create object
+POST /tool/create_object_with_properties
+
+{
+  "path": "Workspace",
+  "className": "Part",
+  "properties": {
+    "Name": "MyPart",
+    "BrickColor": "Bright red",
+    "Position": { "type": "Vector3", "value": [0, 10, 0] },
+    "Size": { "type": "Vector3", "value": [4, 1, 2] }
+  }
+}
+```
+
+```json Set property
+POST /tool/set_property
+
+{
+  "path": "Workspace.MyPart",
+  "property": "Transparency",
+  "value": 0.5
+}
+```
+
+```json Execute Luau
+POST /tool/execute_luau
+
+{
+  "code": "print('Hello from API'); return workspace.Name"
+}
+```
+
+```json Search objects
+POST /tool/search_objects
+
+{
+  "query": "Player",
+  "className": "Script",
+  "root": "ServerScriptService",
+  "maxResults": 10
+}
+```
+</CodeGroup>
+
+## Response Format
+
+### Success Response
+
+```json
+{
+  "ok": true,
+  "id": "<uuid>",
+  "result": <any>
+}
+```
+
+The `result` field contains tool-specific data:
+
+- **String results** — Returned as plain strings
+- **Object results** — Returned as JSON objects
+- **Array results** — Returned as JSON arrays
+- **Empty results** — May be `null`, `{}`, or `""`
+
+### Error Response
+
+```json
+{
+  "ok": false,
+  "id": "<uuid>",
+  "error": "<error message>",
+  "timeout": false
+}
+```
+
+### Timeout Response
+
+```json
+{
+  "ok": false,
+  "id": "<uuid>",
+  "error": "Command <id> timed out after 120000ms",
+  "timeout": true,
+  "timeoutMs": 120000
+}
+```
+
+## Property Value Types
+
+When setting properties, Roblox-specific types must be serialized as JSON:
+
+| Roblox Type | JSON Format |
+|-------------|-------------|
+| `string` | `"hello"` |
+| `number` | `42` |
+| `boolean` | `true` |
+| `Vector3` | `{"type":"Vector3","value":[x,y,z]}` |
+| `Vector2` | `{"type":"Vector2","value":[x,y]}` |
+| `Color3` | `{"type":"Color3","value":[r,g,b]}` (0–1) |
+| `CFrame` | `{"type":"CFrame","value":[...12 components]}` |
+| `UDim2` | `{"type":"UDim2","value":[xScale,xOffset,yScale,yOffset]}` |
+| `UDim` | `{"type":"UDim","value":[scale,offset]}` |
+| `Enum` | `{"type":"Enum","value":"Enum.Material.Grass"}` |
+
+### Examples
+
+<CodeGroup>
+```json Vector3 Position
+{
+  "path": "Workspace.Part",
+  "property": "Position",
+  "value": {
+    "type": "Vector3",
+    "value": [10, 5, -3]
+  }
+}
+```
+
+```json Color3
+{
+  "path": "Workspace.Part",
+  "property": "Color",
+  "value": {
+    "type": "Color3",
+    "value": [1, 0, 0]
+  }
+}
+```
+
+```json Enum
+{
+  "path": "Workspace.Part",
+  "property": "Material",
+  "value": {
+    "type": "Enum",
+    "value": "Enum.Material.Neon"
+  }
+}
+```
+</CodeGroup>
+
+## Architecture
+
+The HTTP API uses an **event-driven command queue** to bridge stateless HTTP requests with the long-lived Roblox Studio plugin connection:
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Daemon
+    participant Plugin
+    
+    Plugin->>Daemon: GET /poll (15s timeout)
+    Client->>Daemon: POST /tool/get_file_tree
+    Daemon->>Daemon: Enqueue command
+    Daemon->>Plugin: Return queued command
+    Plugin->>Plugin: Execute in Studio
+    Plugin->>Daemon: POST /result {id, result}
+    Daemon->>Client: {ok: true, result: ...}
+```
+
+<Steps>
+  <Step title="Plugin polls for work">
+    The Roblox Studio plugin maintains a long-polling loop, calling `GET /poll` every 15 seconds (or immediately when a command is queued).
+  </Step>
+
+  <Step title="Client sends tool request">
+    An HTTP client (MCP server, custom script, etc.) POSTs to `/tool/:name` with arguments.
+  </Step>
+
+  <Step title="Daemon enqueues command">
+    The daemon generates a UUID, enqueues the command, and waits for the plugin to pick it up.
+  </Step>
+
+  <Step title="Plugin receives command">
+    The plugin's pending `/poll` request immediately receives the queued command and starts execution.
+  </Step>
+
+  <Step title="Plugin executes and returns">
+    The plugin dispatches the tool in Studio, captures the result, and POSTs it back to `/result` with the command ID.
+  </Step>
+
+  <Step title="Daemon resolves promise">
+    The daemon matches the result by ID, resolves the pending promise, and returns the result to the HTTP client.
+  </Step>
+</Steps>
+
+## Error Handling
+
+### Timeout Errors
+
+If the plugin does not respond within 120 seconds:
+
+```json
+{
+  "ok": false,
+  "error": "Command <id> timed out after 120000ms",
+  "timeout": true,
+  "timeoutMs": 120000
+}
+```
+
+**Common causes:**
+- Plugin is not running or disconnected
+- Studio is frozen or unresponsive
+- Tool execution is taking too long (e.g., large batch operations)
+
+### Execution Errors
+
+If the tool fails in Roblox Studio:
+
+```json
+{
+  "ok": false,
+  "error": "Instance not found: Workspace.BadPath"
+}
+```
+
+**Common causes:**
+- Invalid instance paths
+- Missing permissions (e.g., trying to modify CoreGui)
+- Invalid property names or types
+- Luau runtime errors
+
+### Network Errors
+
+If the daemon is unreachable:
+
+```
+Fetch failed: ECONNREFUSED
+```
+
+**Common causes:**
+- Daemon is not running
+- Wrong port or URL
+- Firewall blocking localhost connections
+
+## Rate Limiting
+
+There is **no rate limiting** on the API. However:
+
+<Warning>
+  Queueing too many commands simultaneously may cause Studio to become unresponsive. The plugin processes commands sequentially.
+</Warning>
+
+**Best practices:**
+- Wait for previous commands to complete before sending more
+- Use batch operations (`mass_set_property`, `mass_create_objects`, etc.) instead of individual requests
+- Monitor command execution time and adjust accordingly
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Custom Agents" icon="robot" href="/integration/custom-agents">
+    Build AI agents using the HTTP API
+  </Card>
+  <Card title="Tools Reference" icon="wrench" href="/tools/summarize-game">
+    Browse all 53+ available tools
+  </Card>
+  <Card title="Claude Desktop" icon="desktop" href="/integration/claude-desktop">
+    Use MCP with Claude Desktop
+  </Card>
+  <Card title="Cursor" icon="code" href="/integration/cursor">
+    Use MCP with Cursor IDE
+  </Card>
+</CardGroup>

@@ -1,0 +1,210 @@
+---
+title: 'run_script_in_play_mode'
+description: 'Execute code during play mode with result capture'
+---
+
+## Description
+
+Executes Luau code during play or server mode, capturing output, errors, and results. Automatically starts the specified mode, runs the code, stops the mode, and returns comprehensive results. Ideal for integration tests and automated playtesting.
+
+## Endpoint
+
+```
+run_script_in_play_mode
+```
+
+## Parameters
+
+<ParamField path="code" type="string" required>
+  The Luau code to execute during play mode
+</ParamField>
+
+<ParamField path="timeout" type="number" default={100}>
+  Maximum execution time in seconds. Defaults to 100 seconds.
+</ParamField>
+
+<ParamField path="mode" type="string" default="play">
+  The mode to run in: `"play"` or `"server"`. Defaults to `"play"`.
+</ParamField>
+
+## Response
+
+<ResponseField name="success" type="boolean">
+  Whether the code executed successfully without errors
+</ResponseField>
+
+<ResponseField name="value" type="string">
+  The string representation of the return value (if successful)
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the code failed or timed out
+</ResponseField>
+
+<ResponseField name="logs" type="array">
+  Array of all captured log messages during execution
+</ResponseField>
+
+<ResponseField name="logs[].level" type="string">
+  Message level: `"output"`, `"info"`, `"warning"`, or `"error"`
+</ResponseField>
+
+<ResponseField name="logs[].message" type="string">
+  The log message content
+</ResponseField>
+
+<ResponseField name="logs[].ts" type="number">
+  Timestamp relative to execution start
+</ResponseField>
+
+<ResponseField name="errors" type="array">
+  Array of error and warning messages only
+</ResponseField>
+
+<ResponseField name="duration" type="number">
+  Execution time in seconds
+</ResponseField>
+
+<ResponseField name="isTimeout" type="boolean">
+  Whether the execution exceeded the timeout
+</ResponseField>
+
+## Examples
+
+### Simple test
+
+```json
+{
+  "code": "print('Test started')\nlocal part = Instance.new('Part')\npart.Parent = workspace\nprint('Part created')\nreturn true"
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "value": "true",
+  "logs": [
+    {
+      "level": "output",
+      "message": "Test started",
+      "ts": 0.001
+    },
+    {
+      "level": "output",
+      "message": "Part created",
+      "ts": 0.003
+    }
+  ],
+  "errors": [],
+  "duration": 0.15,
+  "isTimeout": false
+}
+```
+
+### Run in server mode
+
+```json
+{
+  "code": "print('Server test')\nreturn game:GetService('RunService'):IsServer()",
+  "mode": "server"
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "value": "true",
+  "logs": [
+    {
+      "level": "output",
+      "message": "Server test",
+      "ts": 0.001
+    }
+  ],
+  "errors": [],
+  "duration": 0.12,
+  "isTimeout": false
+}
+```
+
+### With custom timeout
+
+```json
+{
+  "code": "wait(3)\nreturn 'done'",
+  "timeout": 10
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "value": "done",
+  "logs": [],
+  "errors": [],
+  "duration": 3.1,
+  "isTimeout": false
+}
+```
+
+### Test with error
+
+```json
+{
+  "code": "error('Something broke')"
+}
+```
+
+Response:
+```json
+{
+  "success": false,
+  "error": "Something broke",
+  "logs": [
+    {
+      "level": "error",
+      "message": "Something broke",
+      "ts": 0.001
+    }
+  ],
+  "errors": [
+    {
+      "level": "error",
+      "message": "Something broke",
+      "ts": 0.001
+    }
+  ],
+  "duration": 0.05,
+  "isTimeout": false
+}
+```
+
+### Timeout
+
+```json
+{
+  "code": "while true do wait(1) end",
+  "timeout": 5
+}
+```
+
+Response:
+```json
+{
+  "success": false,
+  "error": "Timed out after 5s — force-stopped play mode",
+  "isTimeout": true,
+  "duration": 5
+}
+```
+
+## Notes
+
+- Studio must not be running when calling this tool
+- The tool automatically starts and stops the specified mode
+- A test runner script is temporarily created in ServerScriptService
+- Messages prefixed with `[RbxGenie]` are filtered from logs
+- Includes a watchdog timer that force-stops if timeout+5s is exceeded

@@ -1,0 +1,163 @@
+---
+title: 'insert_model'
+description: 'Insert a model from the Roblox marketplace'
+---
+
+## Description
+
+Searches the Roblox marketplace for free models and inserts the top result into the game. Automatically positions the model in front of the camera and handles naming conflicts.
+
+## Endpoint
+
+```
+insert_model
+```
+
+## Parameters
+
+<ParamField path="query" type="string" required>
+  The search query for finding the model (e.g., "tree", "car", "sword")
+</ParamField>
+
+<ParamField path="parent" type="string">
+  The path to the parent instance. Defaults to `Workspace` if not specified.
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the model was inserted successfully
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The name assigned to the inserted model
+</ResponseField>
+
+<ResponseField name="className" type="string">
+  The class name of the inserted instance (e.g., "Model", "Folder")
+</ResponseField>
+
+<ResponseField name="assetId" type="number">
+  The Roblox asset ID of the inserted model
+</ResponseField>
+
+<ResponseField name="path" type="string">
+  The full path to the inserted instance
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the search or insertion failed
+</ResponseField>
+
+## Behavior
+
+### Positioning
+- **Models**: Positioned via `PivotTo()` at the camera raycast point
+- **BaseParts**: Positioned via `Position` property
+- **Other**: Inserted without position adjustment
+
+### Naming
+- Query is converted to TitleCase (e.g., "cool tree" → "CoolTree")
+- If name exists, appends a number (e.g., "Tree1", "Tree2")
+
+### Multiple Objects
+- If asset contains multiple objects, they're wrapped in a Model or Folder
+- Uses Model if any object is a PVInstance, otherwise uses Folder
+
+## Examples
+
+### Insert a tree
+
+```json
+{
+  "query": "tree"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "name": "Tree",
+  "className": "Model",
+  "assetId": 123456789,
+  "path": "Workspace.Tree"
+}
+```
+
+### Insert into a specific parent
+
+```json
+{
+  "query": "sword",
+  "parent": "ReplicatedStorage.Weapons"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "name": "Sword",
+  "className": "Model",
+  "assetId": 987654321,
+  "path": "ReplicatedStorage.Weapons.Sword"
+}
+```
+
+### Name conflict handling
+
+```json
+{
+  "query": "car"
+}
+```
+
+Response (if "Car" already exists):
+```json
+{
+  "ok": true,
+  "name": "Car1",
+  "className": "Model",
+  "assetId": 555555555,
+  "path": "Workspace.Car1"
+}
+```
+
+### No results found
+
+```json
+{
+  "query": "xyznonexistent123"
+}
+```
+
+Response:
+```json
+{
+  "error": "No models found for: xyznonexistent123"
+}
+```
+
+### Marketplace search failed
+
+```json
+{
+  "query": "tree"
+}
+```
+
+Response:
+```json
+{
+  "error": "Marketplace search failed: [error details]"
+}
+```
+
+## Notes
+
+- Only searches free models (no paid assets)
+- Inserts the top search result
+- Positioning uses a raycast from the center of the camera viewport
+- Fallback position is 20 studs in front of the camera if no surface is hit
+- Models are inserted at the raycast hit point or fallback distance

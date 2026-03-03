@@ -1,0 +1,79 @@
+---
+title: get-script-source
+description: Retrieve the source code of a script
+---
+
+## Description
+
+Retrieves the complete source code of a script (LuaSourceContainer) and returns it along with the line count.
+
+## Endpoint
+
+`get_script_source`
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the script instance in the DataModel tree
+</ParamField>
+
+## Response
+
+### Success Response
+
+<ResponseField name="source" type="string">
+  The complete source code of the script
+</ResponseField>
+
+<ResponseField name="lineCount" type="number">
+  The total number of lines in the script
+</ResponseField>
+
+### Error Response
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Possible errors:
+  - Path resolution failure
+  - "Cannot read source (may require plugin permissions)"
+  - "{ClassName} is not a script"
+</ResponseField>
+
+## Implementation Details
+
+- Only works with instances that inherit from `LuaSourceContainer` (Script, LocalScript, ModuleScript)
+- Line count is calculated by counting newline characters plus 1
+- Requires plugin permissions to read script sources
+- Uses `pcall` to safely access the Source property
+
+## Examples
+
+### Basic Usage
+
+```lua
+local result = ScriptTools.get_script_source({
+  path = "game.ServerScriptService.MainScript"
+})
+
+if result.error then
+  print("Error:", result.error)
+else
+  print("Source length:", #result.source)
+  print("Line count:", result.lineCount)
+end
+```
+
+### Reading a ModuleScript
+
+```lua
+local result = ScriptTools.get_script_source({
+  path = "game.ReplicatedStorage.Modules.PlayerData"
+})
+
+if result.source then
+  -- Process the source code
+  local lines = result.source:split("\n")
+  for i, line in ipairs(lines) do
+    print(i, line)
+  end
+end
+```

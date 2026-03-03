@@ -1,0 +1,199 @@
+---
+title: smart_duplicate
+description: Duplicate a Roblox instance with advanced options for positioning, renaming, and property customization
+---
+
+Creates a smart duplicate of a Roblox instance with options to change its parent, name, position offset, and properties. Ideal for creating variations of existing objects.
+
+## Endpoint
+
+```
+smart_duplicate
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance to duplicate.
+</ParamField>
+
+<ParamField path="newParent" type="string">
+  Optional path to a different parent for the duplicated object. If not provided, the clone will have the same parent as the original.
+</ParamField>
+
+<ParamField path="newName" type="string">
+  Optional new name for the duplicated object. If not provided, it will have the same name as the original.
+</ParamField>
+
+<ParamField path="offset" type="array">
+  Optional position offset as an array of three numbers `[x, y, z]`. If the object has a `Position` or `CFrame` property, it will be offset by this Vector3.
+</ParamField>
+
+<ParamField path="properties" type="object">
+  Optional key-value pairs of properties to override on the duplicated object.
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the duplication was successful.
+</ResponseField>
+
+<ResponseField name="path" type="string">
+  The full path to the duplicated object.
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The name of the duplicated object.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed.
+</ResponseField>
+
+## Examples
+
+### Simple Duplicate
+
+```json
+{
+  "path": "game.Workspace.Part"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.Part",
+  "name": "Part"
+}
+```
+
+### Duplicate with New Name
+
+```json
+{
+  "path": "game.Workspace.OriginalPart",
+  "newName": "CopiedPart"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.CopiedPart",
+  "name": "CopiedPart"
+}
+```
+
+### Duplicate with Position Offset
+
+```json
+{
+  "path": "game.Workspace.Part",
+  "offset": [10, 0, 0]
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.Part",
+  "name": "Part"
+}
+```
+
+### Duplicate to Different Parent
+
+```json
+{
+  "path": "game.Workspace.Model.Part",
+  "newParent": "game.Workspace.AnotherModel",
+  "newName": "MovedPart"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.AnotherModel.MovedPart",
+  "name": "MovedPart"
+}
+```
+
+### Duplicate with Property Changes
+
+```json
+{
+  "path": "game.Workspace.RedPart",
+  "newName": "BluePart",
+  "properties": {
+    "Color": {"type": "Color3", "value": [0, 0, 1]},
+    "Transparency": 0.5
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.BluePart",
+  "name": "BluePart"
+}
+```
+
+### Complex Duplication
+
+```json
+{
+  "path": "game.Workspace.SpawnPoint",
+  "newParent": "game.Workspace.SpawnPoints",
+  "newName": "SpawnPoint2",
+  "offset": [0, 0, 20],
+  "properties": {
+    "BrickColor": {"type": "BrickColor", "value": "Really red"}
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.SpawnPoints.SpawnPoint2",
+  "name": "SpawnPoint2"
+}
+```
+
+### Create Grid Pattern
+
+```json
+{
+  "path": "game.Workspace.Tile",
+  "newName": "Tile2",
+  "offset": [10, 0, 0]
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "path": "Workspace.Tile2",
+  "name": "Tile2"
+}
+```
+
+## Notes
+
+- The original instance is not modified
+- All descendants of the original are also cloned
+- Position offset applies to both `Position` and `CFrame` properties if they exist
+- Properties are applied after cloning but before parenting
+- For duplicating multiple objects at once, use [`mass_duplicate`](/tools/mass-duplicate)
+- The offset is added to the existing position/CFrame, not replacing it

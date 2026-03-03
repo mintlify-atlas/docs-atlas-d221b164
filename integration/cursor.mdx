@@ -1,0 +1,317 @@
+---
+title: 'Cursor Integration'
+description: 'Set up RbxGenie as an MCP server in Cursor IDE'
+icon: 'code'
+---
+
+## Overview
+
+Cursor IDE supports the Model Context Protocol (MCP), allowing AI coding assistants to access RbxGenie's 53+ Roblox Studio tools directly within your development environment.
+
+<Note>
+  The RbxGenie daemon must be running before configuring MCP integration.
+</Note>
+
+## Quick Install
+
+<Steps>
+  <Step title="Start the daemon">
+    Ensure the RbxGenie daemon is running on port 7766:
+    
+    ```powershell
+    cd path/to/RbxGenie
+    npm run dev
+    ```
+    
+    The daemon should display:
+    ```
+    [RbxGenie] Daemon listening on http://127.0.0.1:7766
+    ```
+  </Step>
+
+  <Step title="Build the MCP server">
+    Compile the TypeScript MCP server to JavaScript:
+    
+    ```powershell
+    npm run build
+    ```
+    
+    This generates `dist/mcp.js` which Cursor will invoke.
+  </Step>
+
+  <Step title="Run the auto-installer">
+    The installer automatically updates both Claude Desktop and Cursor configurations:
+    
+    ```powershell
+    npm run install-mcp
+    ```
+    
+    Output:
+    ```
+    [RbxGenie Installer]
+    
+    Claude Desktop:
+      ✓ Claude Desktop config updated: ...
+    
+    Cursor:
+      ✓ Cursor config updated: ~/.cursor/mcp.json
+    
+    ✓ Done (2 items configured)
+      Restart Claude Desktop / Cursor to apply changes.
+    ```
+  </Step>
+
+  <Step title="Restart Cursor">
+    Completely quit and restart Cursor IDE. The RbxGenie MCP server will be available automatically.
+  </Step>
+
+  <Step title="Verify connection">
+    In a Cursor AI chat, try:
+    
+    ```
+    Can you get the place info from Roblox Studio?
+    ```
+    
+    If configured correctly, Cursor's AI will use the `get_place_info` tool.
+  </Step>
+</Steps>
+
+## Manual Configuration
+
+If you prefer manual setup or the auto-installer fails:
+
+<Steps>
+  <Step title="Locate the config file">
+    Cursor stores its MCP configuration in:
+    
+    **Windows:**
+    ```
+    %USERPROFILE%\.cursor\mcp.json
+    ```
+    
+    **macOS:**
+    ```
+    ~/.cursor/mcp.json
+    ```
+    
+    **Linux:**
+    ```
+    ~/.cursor/mcp.json
+    ```
+    
+    If the file doesn't exist, create it.
+  </Step>
+
+  <Step title="Add RbxGenie MCP server">
+    Edit `mcp.json` and add the `RbxGenie` server under `mcpServers`:
+    
+    <CodeGroup>
+    ```json Windows
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["C:/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+    
+    ```json macOS/Linux
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+    </CodeGroup>
+    
+    <Warning>
+      Use **absolute paths** for the `mcp.js` file. Relative paths will fail.
+    </Warning>
+  </Step>
+
+  <Step title="Restart Cursor">
+    Save the config file and restart Cursor IDE.
+  </Step>
+</Steps>
+
+## How It Works
+
+```mermaid
+graph LR
+    A[Cursor IDE] -->|stdio| B[mcp.js]
+    B -->|HTTP POST| C[Daemon :7766]
+    C -->|Long Poll| D[Roblox Studio Plugin]
+    D -->|Result| C
+    C -->|Response| B
+    B -->|Tool Result| A
+```
+
+The architecture is identical to Claude Desktop integration:
+
+1. **Cursor AI** invokes an MCP tool via stdio
+2. **mcp.js** proxies the request to the daemon at `http://127.0.0.1:7766`
+3. **Daemon** queues the command and waits for the plugin
+4. **Roblox Studio plugin** polls, executes, and returns the result
+5. **Result** propagates back through daemon → MCP server → Cursor
+
+## Configuration Options
+
+### Custom Daemon URL
+
+If your daemon runs on a different port or host, set the `DAEMON_URL` environment variable:
+
+<CodeGroup>
+```json Windows
+{
+  "mcpServers": {
+    "RbxGenie": {
+      "command": "node",
+      "args": ["C:/path/to/RbxGenie/dist/mcp.js"],
+      "env": {
+        "DAEMON_URL": "http://127.0.0.1:8080"
+      }
+    }
+  }
+}
+```
+
+```json macOS/Linux
+{
+  "mcpServers": {
+    "RbxGenie": {
+      "command": "node",
+      "args": ["/path/to/RbxGenie/dist/mcp.js"],
+      "env": {
+        "DAEMON_URL": "http://127.0.0.1:8080"
+      }
+    }
+  }
+}
+```
+</CodeGroup>
+
+Default: `http://127.0.0.1:7766`
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="MCP server not appearing in Cursor">
+    - Verify the `mcp.json` syntax is valid JSON
+    - Check that the path to `mcp.js` is absolute and correct
+    - Restart Cursor completely (quit, not just close window)
+    - Check if `~/.cursor/` directory exists and is writable
+  </Accordion>
+
+  <Accordion title="Tools timeout or fail">
+    - Ensure the daemon is running: `http://127.0.0.1:7766/health`
+    - Verify Roblox Studio plugin is installed and enabled
+    - Check that the plugin shows a green status indicator
+    - Tool timeout is 120 seconds — complex operations may need optimization
+  </Accordion>
+
+  <Accordion title="Permission denied on config file">
+    - Check file permissions on `~/.cursor/mcp.json`
+    - Ensure Cursor is not running during config modification
+    - Try creating the directory manually: `mkdir -p ~/.cursor`
+  </Accordion>
+
+  <Accordion title="Node.js not found">
+    - Ensure Node.js is installed and in your PATH
+    - Try using full path to node: `"/usr/local/bin/node"` (macOS/Linux) or `"C:/Program Files/nodejs/node.exe"` (Windows)
+    - Check Node.js version: `node --version` (requires v16+)
+  </Accordion>
+</AccordionGroup>
+
+## Usage in Cursor
+
+Once configured, you can interact with Roblox Studio directly from Cursor:
+
+<CodeGroup>
+```lua Example: Create a GUI
+-- Ask Cursor:
+-- "Create a ScreenGui with a TextButton in StarterGui"
+
+-- Cursor will invoke:
+-- 1. create_object_with_properties for ScreenGui
+-- 2. create_object_with_properties for TextButton
+-- 3. set_property calls for button styling
+```
+
+```lua Example: Refactor scripts
+-- Ask Cursor:
+-- "Find all scripts using deprecated 'wait()' and suggest modern alternatives"
+
+-- Cursor will:
+-- 1. search_files to find scripts
+-- 2. get_script_source for each
+-- 3. Analyze and suggest using task.wait()
+```
+
+```lua Example: Batch operations
+-- Ask Cursor:
+-- "Set all parts tagged 'Collectible' to CanCollide = false"
+
+-- Cursor will:
+-- 1. get_tagged("Collectible")
+-- 2. mass_set_property with CanCollide = false
+```
+</CodeGroup>
+
+## Workflow Tips
+
+<CardGroup cols={2}>
+  <Card title="Script Editing" icon="file-code">
+    Use Cursor to edit Luau scripts in your IDE, then sync them to Studio with `set_script_source`
+  </Card>
+  
+  <Card title="Bulk Modifications" icon="layer-group">
+    Cursor excels at batch operations — mass property changes, bulk creation, etc.
+  </Card>
+  
+  <Card title="Testing & Debugging" icon="bug">
+    Use `execute_luau` and `run_script_in_play_mode` to test code without leaving Cursor
+  </Card>
+  
+  <Card title="Project Analysis" icon="magnifying-glass">
+    Ask Cursor to analyze your game structure with `get_project_structure` and `summarize_game`
+  </Card>
+</CardGroup>
+
+## Available Tools
+
+Cursor has access to all 53+ RbxGenie tools. See the [Tools Reference](/tools/summarize-game) for the complete list.
+
+### Tool Categories
+
+- **Info/Read** — Get file trees, search objects, inspect properties
+- **Properties** — Set, calculate, and batch-modify properties
+- **Objects** — Create, delete, duplicate instances
+- **Scripts** — Read, write, and edit Luau source code
+- **Attributes** — Manage custom instance attributes
+- **Tags** — CollectionService tag operations
+- **Selection** — Get current Studio selection
+- **Execute** — Run Luau code and capture console output
+- **Playtest** — Control Studio play/server modes
+- **Marketplace** — Insert free models from the catalog
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Claude Desktop" icon="desktop" href="/integration/claude-desktop">
+    Set up RbxGenie in Claude Desktop
+  </Card>
+  <Card title="HTTP API" icon="globe" href="/integration/http-api">
+    Use the HTTP API directly
+  </Card>
+  <Card title="Custom Agents" icon="robot" href="/integration/custom-agents">
+    Build your own AI agents
+  </Card>
+  <Card title="Tools Reference" icon="wrench" href="/tools/summarize-game">
+    Browse all available tools
+  </Card>
+</CardGroup>

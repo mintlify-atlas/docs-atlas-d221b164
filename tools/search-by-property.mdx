@@ -1,0 +1,140 @@
+---
+title: search_by_property
+description: Search instances by property value
+---
+
+## Description
+
+Searches for instances that have a specific property set to a specific value. You can optionally filter by class name and scope the search to a specific path.
+
+This is useful for finding all instances with particular settings, like all anchored parts or all disabled scripts.
+
+## HTTP Endpoint
+
+```
+POST /tool/search_by_property
+```
+
+## Request Parameters
+
+<ParamField path="property" type="string" required>
+  The property name to check. Examples: `"Anchored"`, `"Transparency"`, `"Disabled"`
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to match against. Can be boolean, number, string, or other JSON-serializable types.
+</ParamField>
+
+<ParamField path="path" type="string" optional>
+  Root path to search within. Defaults to `game` (entire place).
+</ParamField>
+
+<ParamField path="className" type="string" optional>
+  Filter results to only this class name. Examples: `"Part"`, `"Script"`
+</ParamField>
+
+<ParamField path="limit" type="number" optional default="50">
+  Maximum number of results to return
+</ParamField>
+
+## Response Format
+
+<ResponseField name="results" type="array">
+  Array of matching instances
+  
+  <Expandable title="Result object">
+    <ResponseField name="path" type="string">
+      Full path to the instance
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Name of the instance
+    </ResponseField>
+    
+    <ResponseField name="className" type="string">
+      Class name of the instance
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  Number of results returned
+</ResponseField>
+
+<ResponseField name="truncated" type="boolean">
+  True if more results exist beyond the limit
+</ResponseField>
+
+<ResponseField name="error" type="string" optional>
+  Error message if path resolution failed
+</ResponseField>
+
+## Example
+
+```typescript
+// Find all unanchored parts in Workspace
+const response = await fetch('http://127.0.0.1:7766/tool/search_by_property', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    property: 'Anchored',
+    value: false,
+    className: 'Part',
+    path: 'Workspace'
+  })
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "results": [
+//     {
+//       "path": "Workspace.Model.Part1",
+//       "name": "Part1",
+//       "className": "Part"
+//     },
+//     {
+//       "path": "Workspace.Model.Part2",
+//       "name": "Part2",
+//       "className": "Part"
+//     }
+//   ],
+//   "count": 2,
+//   "truncated": false
+// }
+
+// Find all disabled scripts
+const disabledScripts = await fetch('http://127.0.0.1:7766/tool/search_by_property', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    property: 'Disabled',
+    value: true,
+    className: 'Script'
+  })
+});
+
+// Find all transparent parts
+const transparentParts = await fetch('http://127.0.0.1:7766/tool/search_by_property', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    property: 'Transparency',
+    value: 1,
+    className: 'Part',
+    limit: 100
+  })
+});
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:235-277`:
+
+- Uses `ValueSerializer.fromJSON()` to convert the target value
+- Recursively scans all descendants
+- Optional className filter for efficiency
+- Uses `pcall` to safely check properties
+- Performs exact value equality check

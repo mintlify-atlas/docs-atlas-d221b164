@@ -1,0 +1,86 @@
+---
+title: 'remove_tag'
+description: 'Remove a CollectionService tag from an instance'
+---
+
+## Description
+
+Removes a CollectionService tag from an instance. If the tag doesn't exist on the instance, this operation has no effect.
+
+## Endpoint
+
+```
+remove_tag
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Enemy")
+</ParamField>
+
+<ParamField path="tag" type="string" required>
+  The tag name to remove
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the operation completed successfully
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Examples
+
+### Remove a tag
+
+```json
+{
+  "path": "Workspace.Enemy",
+  "tag": "Hostile"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Remove a non-existent tag
+
+Removing a tag that doesn't exist still returns success:
+
+```json
+{
+  "path": "Workspace.Part",
+  "tag": "NonExistent"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Error handling
+
+```json
+{
+  "path": "Workspace.InvalidPath",
+  "tag": "SomeTag"
+}
+```
+
+Response:
+```json
+{
+  "error": "Instance not found: Workspace.InvalidPath"
+}
+```

@@ -1,0 +1,118 @@
+---
+title: delete_object
+description: Delete a Roblox instance from the game
+---
+
+Deletes a Roblox instance from the game by calling `:Destroy()` on it. The object and all its descendants are permanently removed.
+
+## Endpoint
+
+```
+delete_object
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance to delete (e.g., `"game.Workspace.Part"`).
+</ParamField>
+
+<ParamField path="force" type="boolean">
+  Optional parameter (currently not used in implementation, but reserved for future use).
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the object was deleted successfully.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Possible errors include:
+  - Invalid path resolution
+  - Attempting to delete protected instances (game root or Workspace)
+</ResponseField>
+
+## Examples
+
+### Delete a Part
+
+```json
+{
+  "path": "game.Workspace.Part"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true
+}
+```
+
+### Delete a Folder and Its Contents
+
+```json
+{
+  "path": "game.ReplicatedStorage.OldAssets"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true
+}
+```
+
+### Delete a Script
+
+```json
+{
+  "path": "game.ServerScriptService.ObsoleteScript"
+}
+```
+
+**Response:**
+```json
+{
+  "ok": true
+}
+```
+
+### Error: Protected Instance
+
+```json
+{
+  "path": "game.Workspace"
+}
+```
+
+**Response:**
+```json
+{
+  "error": "Cannot delete root or Workspace"
+}
+```
+
+### Error: Invalid Path
+
+```json
+{
+  "path": "game.Workspace.NonExistent"
+}
+```
+
+**Response:**
+```json
+{
+  "error": "Invalid path: game.Workspace.NonExistent"
+}
+```
+
+## Notes
+
+- The deletion is permanent and cannot be undone
+- All descendants of the deleted object are also destroyed
+- You cannot delete the game root or Workspace for safety
+- The object is removed using the `:Destroy()` method, which sets Parent to nil and locks the Parent property

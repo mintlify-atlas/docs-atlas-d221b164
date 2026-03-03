@@ -1,0 +1,46 @@
+---
+title: 'clear_console_output'
+description: 'Clear the console output buffer'
+---
+
+## Description
+
+Clears all messages from the console output buffer. Useful for resetting the buffer before running tests or starting a new debugging session.
+
+## Endpoint
+
+```
+clear_console_output
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` when the buffer has been cleared
+</ResponseField>
+
+## Examples
+
+### Clear the console buffer
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+## Use Cases
+
+- Clear old messages before running a test
+- Reset the buffer when starting a new debugging session
+- Clean up after capturing specific output you needed
+- Prevent memory buildup from long-running sessions

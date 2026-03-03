@@ -1,0 +1,113 @@
+---
+title: get_file_tree
+description: Get the hierarchical file/instance tree of the place
+---
+
+## Description
+
+Returns a hierarchical tree structure of instances starting from a specified path (or the root `game` object). This is useful for exploring the structure of your game and understanding parent-child relationships.
+
+The tree can be controlled with depth and node limits to avoid overwhelming results.
+
+## HTTP Endpoint
+
+```
+POST /tool/get_file_tree
+```
+
+## Request Parameters
+
+<ParamField path="path" type="string" optional>
+  The starting path for the tree. Defaults to `game` (root). Examples: `"Workspace"`, `"ReplicatedStorage.Items"`
+</ParamField>
+
+<ParamField path="depth" type="number" optional default="3">
+  Maximum depth to traverse (capped at 3). Higher depth shows more nested levels.
+</ParamField>
+
+<ParamField path="limit" type="number" optional default="200">
+  Maximum number of nodes to return (prevents huge results)
+</ParamField>
+
+## Response Format
+
+<ResponseField name="name" type="string">
+  Name of the root instance
+</ResponseField>
+
+<ResponseField name="className" type="string">
+  Class name of the root instance
+</ResponseField>
+
+<ResponseField name="childCount" type="number">
+  Number of immediate children
+</ResponseField>
+
+<ResponseField name="children" type="array" optional>
+  Array of child instances (recursive structure with same fields)
+</ResponseField>
+
+<ResponseField name="truncated" type="boolean" optional>
+  True if the result was truncated due to node limit
+</ResponseField>
+
+<ResponseField name="note" type="string" optional>
+  Additional information about truncation
+</ResponseField>
+
+<ResponseField name="error" type="string" optional>
+  Error message if path resolution failed
+</ResponseField>
+
+## Example
+
+```typescript
+const response = await fetch('http://127.0.0.1:7766/tool/get_file_tree', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    path: 'ReplicatedStorage',
+    depth: 2,
+    limit: 100
+  })
+});
+
+const data = await response.json();
+console.log(data.result);
+
+// Example output:
+// {
+//   "name": "ReplicatedStorage",
+//   "className": "ReplicatedStorage",
+//   "childCount": 3,
+//   "children": [
+//     {
+//       "name": "Items",
+//       "className": "Folder",
+//       "childCount": 5,
+//       "children": [
+//         {
+//           "name": "Sword",
+//           "className": "Tool",
+//           "childCount": 2
+//         }
+//       ]
+//     },
+//     {
+//       "name": "Modules",
+//       "className": "Folder",
+//       "childCount": 8
+//     }
+//   ]
+// }
+```
+
+## Implementation Details
+
+From `InstanceTools.lua:75-91`:
+
+- Uses `PathResolver.resolve()` to find the starting instance
+- Recursively builds tree structure with `instanceToTable()`
+- Enforces depth limit (max 3)
+- Enforces node limit to prevent overwhelming results
+- Returns truncation notice when limits are reached

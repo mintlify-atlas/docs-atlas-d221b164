@@ -1,80 +1,276 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get RbxGenie running in under 5 minutes
+keywords: ['quickstart', 'setup', 'daemon', 'plugin', 'first tool']
 ---
 
-## Get started in three steps
+Get RbxGenie up and running with the daemon, plugin, and your first tool call.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- **Node.js 18+** installed
+- **Roblox Studio** installed
+- A Roblox place open in Studio
+
+## Step 1: Install and Start the Daemon
+
+The daemon is a Node.js server that manages communication between AI agents and the Roblox Studio plugin.
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/nnaridz/RbxGenie.git
+    cd RbxGenie
+    ```
+  </Step>
+  
+  <Step title="Install dependencies">
+    ```bash
+    npm install
+    ```
+  </Step>
+  
+  <Step title="Start the daemon in development mode">
+    ```bash
+    npm run dev
+    ```
+    
+    The daemon will start on `http://127.0.0.1:7766`.
+    
+    <Note>
+      Keep this terminal window open. The daemon must be running for RbxGenie to work.
+    </Note>
+  </Step>
+</Steps>
+
+<Check>
+  You should see output indicating the server is listening on port 7766.
+</Check>
+
+## Step 2: Install the Plugin
+
+The plugin connects Roblox Studio to the daemon.
+
+<Tabs>
+  <Tab title="Automatic Installation (Windows)">
+    Run this single command to bundle and install the plugin:
+    
+    ```bash
+    npm run bundle:install
+    ```
+    
+    This will:
+    1. Bundle all Lua files into a single plugin file
+    2. Copy it to `%LOCALAPPDATA%\Roblox\Plugins\RbxGenie.lua`
+  </Tab>
+  
+  <Tab title="Manual Installation">
+    <Steps>
+      <Step title="Bundle the plugin">
+        ```bash
+        npm run bundle
+        ```
+        
+        This creates `dist/RbxGenie.plugin.lua`.
+      </Step>
+      
+      <Step title="Copy to Roblox Plugins folder">
+        Copy `dist/RbxGenie.plugin.lua` to your Roblox plugins directory:
+        
+        **Windows:** `%LOCALAPPDATA%\Roblox\Plugins\`
+        
+        **macOS:** `~/Documents/Roblox/Plugins/`
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+<Warning>
+  You must restart Roblox Studio if it was already open when you installed the plugin.
+</Warning>
+
+## Step 3: Open Roblox Studio
+
+<Steps>
+  <Step title="Restart Roblox Studio">
+    Close and reopen Roblox Studio if it was running during plugin installation.
+  </Step>
+  
+  <Step title="Open the RbxGenie widget">
+    You should see a **RbxGenie** button in the plugins toolbar. Click it to open the dock widget.
+    
+    <Tip>
+      The status indicator will turn **green** once the plugin successfully connects to the daemon.
+    </Tip>
+  </Step>
+  
+  <Step title="Verify connection">
+    Check that:
+    - The daemon is running in your terminal
+    - The RbxGenie widget shows a green status indicator
+    - No error messages appear in the Roblox Studio output window
+  </Step>
+</Steps>
+
+## Step 4: Make Your First Tool Call
+
+Test the connection by calling a simple tool via the HTTP API.
+
+<CodeGroup>
+
+```bash curl
+curl http://127.0.0.1:7766/tool/get_place_info
+```
+
+```python Python
+import requests
+
+response = requests.post("http://127.0.0.1:7766/tool/get_place_info", json={})
+print(response.json())
+```
+
+```javascript Node.js
+const response = await fetch("http://127.0.0.1:7766/tool/get_place_info", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({})
+});
+
+const result = await response.json();
+console.log(result);
+```
+
+</CodeGroup>
+
+<Check>
+  You should receive a JSON response with your place information:
+  
+  ```json
+  {
+    "ok": true,
+    "id": "abc-123",
+    "result": {
+      "placeId": 123456789,
+      "gameId": 987654321,
+      "placeName": "My Game",
+      "placeVersion": 42,
+      "creatorId": 111222333
+    }
+  }
+  ```
+</Check>
+
+## Try More Tools
+
+Now that everything is working, try these common operations:
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+  <Accordion title="Create a part" icon="cube">
+    ```bash
+    curl -X POST http://127.0.0.1:7766/tool/create_object \
+      -H "Content-Type: application/json" \
+      -d '{"path": "Workspace", "className": "Part"}'
+    ```
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+    Check your Workspace in Roblox Studio - a new Part should appear!
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+  
+  <Accordion title="Get the file tree" icon="tree">
+    ```bash
+    curl -X POST http://127.0.0.1:7766/tool/get_file_tree \
+      -H "Content-Type: application/json" \
+      -d '{"path": "Workspace", "depth": 2}'
+    ```
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+    Returns the instance hierarchy under Workspace.
+  </Accordion>
+  
+  <Accordion title="Execute Luau code" icon="code">
+    ```bash
+    curl -X POST http://127.0.0.1:7766/tool/execute_luau \
+      -H "Content-Type: application/json" \
+      -d '{"code": "print('Hello from RbxGenie!') return workspace:GetChildren()"}'
+    ```
+    
+    Runs code in Studio edit mode and captures the output.
+  </Accordion>
+  
+  <Accordion title="Set a property" icon="sliders">
+    ```bash
+    curl -X POST http://127.0.0.1:7766/tool/set_property \
+      -H "Content-Type: application/json" \
+      -d '{"path": "Workspace.Baseplate", "property": "Transparency", "value": 0.5}'
+    ```
+    
+    Makes the Baseplate semi-transparent. Press Ctrl+Z in Studio to undo!
   </Accordion>
 </AccordionGroup>
 
-### Step 2: Deploy your changes
+## Test Undo Support
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+All operations are wrapped in ChangeHistoryService for full undo support:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+1. Make a change using any tool (e.g., create a part)
+2. Press **Ctrl+Z** in Roblox Studio
+3. The change will be undone
+4. Press **Ctrl+Y** to redo
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+<Tip>
+  Changes are grouped into logical operations, so a single undo will revert an entire tool call.
+</Tip>
 
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
+## Next Steps
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="MCP Setup" icon="plug" href="/integration/claude-desktop">
+    Connect Claude Desktop to use RbxGenie with AI
+  </Card>
+  
+  <Card title="Explore Tools" icon="book" href="/tools/summarize-game">
+    Browse all 53 available tools
+  </Card>
+  
+  <Card title="Architecture" icon="sitemap" href="/architecture/overview">
+    Learn how RbxGenie works under the hood
+  </Card>
+  
+  <Card title="Examples" icon="lightbulb" href="/examples/basic-operations">
+    See practical examples of common workflows
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Plugin shows red status indicator" icon="circle-xmark">
+    - Verify the daemon is running on port 7766
+    - Check for errors in the daemon terminal
+    - Ensure no firewall is blocking localhost connections
+    - Try restarting both the daemon and Roblox Studio
+  </Accordion>
+  
+  <Accordion title="Commands timeout after 120 seconds" icon="clock">
+    Commands automatically timeout after 2 minutes. If you're seeing timeouts:
+    - Check the Roblox Studio output window for Lua errors
+    - Ensure the plugin widget is open and visible
+    - Verify the daemon terminal shows the command was received
+    - Try a simpler command like `get_place_info` to test connectivity
+  </Accordion>
+  
+  <Accordion title="Plugin not appearing in toolbar" icon="eye-slash">
+    - Verify the plugin file was copied to the correct Plugins directory
+    - Restart Roblox Studio completely (close all windows)
+    - Check the Studio Output window for plugin load errors
+    - Ensure the file is named with a `.lua` extension
+  </Accordion>
+  
+  <Accordion title="Port 7766 already in use" icon="plug">
+    Another process is using port 7766. Either:
+    - Stop the other process
+    - Modify `src/server.ts` to use a different port (also update the plugin's HTTP endpoint)
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  If you encounter an issue not covered here, check the [GitHub Issues](https://github.com/nnaridz/RbxGenie/issues) or create a new one.
+</Warning>

@@ -1,0 +1,68 @@
+---
+title: 'stop_play'
+description: 'Stop the current play/server session'
+---
+
+## Description
+
+Stops the current play mode or server session in Roblox Studio, equivalent to clicking the "Stop" button.
+
+## Endpoint
+
+```
+stop_play
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the session was stopped successfully
+</ResponseField>
+
+<ResponseField name="mode" type="string">
+  Returns `"edit"` to indicate the mode after stopping
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if there was no active session to stop
+</ResponseField>
+
+## Examples
+
+### Stop play mode
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "mode": "edit"
+}
+```
+
+### Not running
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "error": "Not running"
+}
+```
+
+## Notes
+
+- Works for both play mode and server mode
+- The operation is asynchronous
+- Returns to edit mode after stopping
+- Use `get_studio_mode` to verify the mode after stopping

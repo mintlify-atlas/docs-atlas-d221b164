@@ -1,0 +1,126 @@
+---
+title: 'set_attribute'
+description: 'Set or update an attribute on an instance'
+---
+
+## Description
+
+Sets or updates an attribute on an instance. Supports all Roblox attribute types including primitives and complex types. Complex types should be provided in the serialized format.
+
+## Endpoint
+
+```
+set_attribute
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Config")
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  The name of the attribute to set
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to set. For complex types, use the serialized format with `type` and `value` fields.
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the attribute was set successfully
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Complex Type Format
+
+When setting complex types, use the serialized format:
+
+- **Vector3**: `{ type: "Vector3", value: [x, y, z] }`
+- **Vector2**: `{ type: "Vector2", value: [x, y] }`
+- **Color3**: `{ type: "Color3", value: [r, g, b] }`
+- **UDim2**: `{ type: "UDim2", value: [xScale, xOffset, yScale, yOffset] }`
+- **UDim**: `{ type: "UDim", value: [scale, offset] }`
+- **NumberRange**: `{ type: "NumberRange", value: [min, max] }`
+- **CFrame**: `{ type: "CFrame", value: [x, y, z, rx, ry, rz, ux, uy, uz, lx, ly, lz] }`
+
+## Examples
+
+### Set a string attribute
+
+```json
+{
+  "path": "Workspace.Part",
+  "name": "Description",
+  "value": "Updated description"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Set a number attribute
+
+```json
+{
+  "path": "Workspace.Door",
+  "name": "MaxHealth",
+  "value": 100
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Set a Vector3 attribute
+
+```json
+{
+  "path": "Workspace.SpawnPoint",
+  "name": "SpawnOffset",
+  "value": {
+    "type": "Vector3",
+    "value": [0, 10, 0]
+  }
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Set a Color3 attribute
+
+```json
+{
+  "path": "Workspace.Part",
+  "name": "TeamColor",
+  "value": {
+    "type": "Color3",
+    "value": [1, 0, 0]
+  }
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```

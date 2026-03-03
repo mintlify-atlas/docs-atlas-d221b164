@@ -1,0 +1,276 @@
+---
+title: 'Claude Desktop Integration'
+description: 'Set up RbxGenie as an MCP server in Claude Desktop'
+icon: 'desktop'
+---
+
+## Overview
+
+RbxGenie integrates with Claude Desktop via the Model Context Protocol (MCP), giving Claude direct access to all 53+ Roblox Studio tools through a standardized interface.
+
+<Note>
+  The RbxGenie daemon must be running before configuring MCP integration.
+</Note>
+
+## Quick Install
+
+<Steps>
+  <Step title="Start the daemon">
+    Ensure the RbxGenie daemon is running on port 7766:
+    
+    ```powershell
+    cd path/to/RbxGenie
+    npm run dev
+    ```
+    
+    The daemon should display:
+    ```
+    [RbxGenie] Daemon listening on http://127.0.0.1:7766
+    ```
+  </Step>
+
+  <Step title="Build the MCP server">
+    Compile the TypeScript MCP server to JavaScript:
+    
+    ```powershell
+    npm run build
+    ```
+    
+    This generates `dist/mcp.js` which Claude Desktop will invoke.
+  </Step>
+
+  <Step title="Run the auto-installer">
+    The installer automatically updates Claude Desktop's configuration:
+    
+    ```powershell
+    npm run install-mcp
+    ```
+    
+    Output:
+    ```
+    [RbxGenie Installer]
+    
+    Claude Desktop:
+      ✓ Claude Desktop config updated: C:\Users\...\AppData\Roaming\Claude\claude_desktop_config.json
+    
+    ✓ Done (1 items configured)
+      Restart Claude Desktop to apply changes.
+    ```
+  </Step>
+
+  <Step title="Restart Claude Desktop">
+    Completely quit and restart Claude Desktop. The RbxGenie MCP server will be available automatically.
+  </Step>
+
+  <Step title="Verify connection">
+    In a Claude conversation, try:
+    
+    ```
+    Can you get the place info from Roblox Studio?
+    ```
+    
+    If configured correctly, Claude will use the `get_place_info` tool.
+  </Step>
+</Steps>
+
+## Manual Configuration
+
+If you prefer manual setup or the auto-installer fails:
+
+<Steps>
+  <Step title="Locate the config file">
+    Find your Claude Desktop configuration file:
+    
+    **Windows:**
+    ```
+    %APPDATA%\Claude\claude_desktop_config.json
+    ```
+    
+    **macOS:**
+    ```
+    ~/Library/Application Support/Claude/claude_desktop_config.json
+    ```
+    
+    **Linux:**
+    ```
+    ~/.config/Claude/claude_desktop_config.json
+    ```
+  </Step>
+
+  <Step title="Add RbxGenie MCP server">
+    Edit the config file and add the `RbxGenie` server under `mcpServers`:
+    
+    <CodeGroup>
+    ```json Windows
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["C:/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+    
+    ```json macOS/Linux
+    {
+      "mcpServers": {
+        "RbxGenie": {
+          "command": "node",
+          "args": ["/path/to/RbxGenie/dist/mcp.js"]
+        }
+      }
+    }
+    ```
+    </CodeGroup>
+    
+    <Warning>
+      Use **absolute paths** for the `mcp.js` file. Relative paths will fail.
+    </Warning>
+  </Step>
+
+  <Step title="Restart Claude Desktop">
+    Save the config file and restart Claude Desktop.
+  </Step>
+</Steps>
+
+## How It Works
+
+```mermaid
+graph LR
+    A[Claude Desktop] -->|stdio| B[mcp.js]
+    B -->|HTTP POST| C[Daemon :7766]
+    C -->|Long Poll| D[Roblox Studio Plugin]
+    D -->|Result| C
+    C -->|Response| B
+    B -->|Tool Result| A
+```
+
+<Steps>
+  <Step title="Claude invokes MCP tool">
+    When Claude needs to interact with Roblox Studio, it calls an MCP tool via the stdio protocol.
+  </Step>
+
+  <Step title="MCP server proxies to daemon">
+    The `mcp.js` script receives the tool call and makes an HTTP POST request to `http://127.0.0.1:7766/tool/<tool_name>`.
+  </Step>
+
+  <Step title="Daemon queues command">
+    The daemon enqueues the command and waits for the Roblox Studio plugin to poll for work.
+  </Step>
+
+  <Step title="Plugin executes and returns">
+    The plugin polls `/poll`, receives the command, executes it in Roblox Studio, and POSTs the result back to `/result`.
+  </Step>
+
+  <Step title="Claude receives result">
+    The result propagates back through the daemon → MCP server → Claude Desktop.
+  </Step>
+</Steps>
+
+## Configuration Options
+
+### Custom Daemon URL
+
+If your daemon runs on a different port or host, set the `DAEMON_URL` environment variable:
+
+<CodeGroup>
+```json Windows
+{
+  "mcpServers": {
+    "RbxGenie": {
+      "command": "node",
+      "args": ["C:/path/to/RbxGenie/dist/mcp.js"],
+      "env": {
+        "DAEMON_URL": "http://127.0.0.1:8080"
+      }
+    }
+  }
+}
+```
+
+```json macOS/Linux
+{
+  "mcpServers": {
+    "RbxGenie": {
+      "command": "node",
+      "args": ["/path/to/RbxGenie/dist/mcp.js"],
+      "env": {
+        "DAEMON_URL": "http://127.0.0.1:8080"
+      }
+    }
+  }
+}
+```
+</CodeGroup>
+
+Default: `http://127.0.0.1:7766`
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="MCP server not appearing in Claude">
+    - Verify the config file syntax is valid JSON
+    - Check that the path to `mcp.js` is absolute and correct
+    - Restart Claude Desktop completely (quit, not just close window)
+    - Check Claude's MCP logs (if available) for error messages
+  </Accordion>
+
+  <Accordion title="Tools timeout or fail">
+    - Ensure the daemon is running: `http://127.0.0.1:7766/health`
+    - Verify Roblox Studio plugin is installed and enabled
+    - Check that the plugin shows a green status indicator
+    - Tool timeout is 120 seconds — complex operations may need optimization
+  </Accordion>
+
+  <Accordion title="'APPDATA not set' error during install">
+    - On Windows, ensure `APPDATA` environment variable exists
+    - Try manual configuration instead of auto-installer
+    - Check that Claude Desktop is installed in the default location
+  </Accordion>
+
+  <Accordion title="Permission denied errors">
+    - Run terminal as administrator (Windows) or use `sudo` (macOS/Linux)
+    - Check file permissions on `claude_desktop_config.json`
+    - Ensure Claude Desktop is not running during config modification
+  </Accordion>
+</AccordionGroup>
+
+## Available Tools
+
+Once configured, Claude has access to all 53+ RbxGenie tools. See the [Tools Reference](/tools/summarize-game) for the complete list.
+
+### Example Usage
+
+<CodeGroup>
+```plaintext Create a part
+Claude, create a red part at position (0, 10, 0)
+```
+
+```plaintext Search scripts
+Find all scripts in ReplicatedStorage that contain "RemoteEvent"
+```
+
+```plaintext Modify properties
+Set the Transparency of all parts with tag "Glass" to 0.5
+```
+</CodeGroup>
+
+Claude will automatically invoke the appropriate tools to complete these tasks.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Cursor Integration" icon="code" href="/integration/cursor">
+    Set up RbxGenie in Cursor IDE
+  </Card>
+  <Card title="HTTP API" icon="globe" href="/integration/http-api">
+    Use the HTTP API directly
+  </Card>
+  <Card title="Custom Agents" icon="robot" href="/integration/custom-agents">
+    Build your own AI agents
+  </Card>
+  <Card title="Tools Reference" icon="wrench" href="/tools/summarize-game">
+    Browse all available tools
+  </Card>
+</CardGroup>

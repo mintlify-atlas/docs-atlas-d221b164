@@ -1,0 +1,84 @@
+---
+title: 'add_tag'
+description: 'Add a CollectionService tag to an instance'
+---
+
+## Description
+
+Adds a CollectionService tag to an instance. If the tag already exists on the instance, this operation has no additional effect.
+
+## Endpoint
+
+```
+add_tag
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Enemy")
+</ParamField>
+
+<ParamField path="tag" type="string" required>
+  The tag name to add
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the tag was added successfully
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Examples
+
+### Add a single tag
+
+```json
+{
+  "path": "Workspace.Enemy",
+  "tag": "Hostile"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Add a tag for collectibles
+
+```json
+{
+  "path": "Workspace.Coin",
+  "tag": "Collectible"
+}
+```
+
+Response:
+```json
+{
+  "ok": true
+}
+```
+
+### Error handling
+
+```json
+{
+  "path": "Workspace.NonExistent",
+  "tag": "SomeTag"
+}
+```
+
+Response:
+```json
+{
+  "error": "Instance not found: Workspace.NonExistent"
+}
+```

@@ -1,0 +1,311 @@
+---
+title: "Script Editing"
+description: "Reading and modifying script source code programmatically"
+---
+
+## Get Script Source
+
+Retrieve the complete source code from any script instance.
+
+<CodeGroup>
+```json Request
+{
+  "path": "ServerScriptService.MainScript"
+}
+```
+
+```json Response
+{
+  "source": "local Players = game:GetService(\"Players\")\n\nPlayers.PlayerAdded:Connect(function(player)\n\tprint(player.Name .. \" joined!\")\nend)",
+  "lineCount": 5
+}
+```
+</CodeGroup>
+
+<Note>
+  Scripts must have their source accessible to the plugin. If you get an error about permissions, ensure RbxGenie has Script Injection permissions.
+</Note>
+
+## Set Complete Script Source
+
+Replace the entire source code of a script.
+
+<CodeGroup>
+```json Simple Script
+{
+  "path": "ServerScriptService.HelloWorld",
+  "source": "print('Hello, World!')\nprint('Second line')"
+}
+```
+
+```json Complex Script
+{
+  "path": "ServerScriptService.GameManager",
+  "source": "local ReplicatedStorage = game:GetService('ReplicatedStorage')\nlocal Players = game:GetService('Players')\n\nlocal gameConfig = {\n\tmaxPlayers = 10,\n\troundTime = 300\n}\n\nlocal function startRound()\n\tprint('Round starting...')\n\t-- Round logic here\nend\n\nstartRound()"
+}
+```
+
+```json Response
+{
+  "ok": true
+}
+```
+</CodeGroup>
+
+## Edit Specific Lines
+
+Replace a range of lines in a script without rewriting the entire file.
+
+### Replace Single Line
+
+<CodeGroup>
+```json Request
+{
+  "path": "ServerScriptService.MainScript",
+  "startLine": 3,
+  "endLine": 3,
+  "replacement": "\tprint('Player joined:', player.Name)"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 5
+}
+```
+</CodeGroup>
+
+### Replace Multiple Lines
+
+<CodeGroup>
+```json Original Script (lines 1-5)
+-- Line 1: local Players = game:GetService("Players")
+-- Line 2:
+-- Line 3: Players.PlayerAdded:Connect(function(player)
+-- Line 4:     print(player.Name .. " joined!")
+-- Line 5: end)
+```
+
+```json Replace Lines 3-4
+{
+  "path": "ServerScriptService.MainScript",
+  "startLine": 3,
+  "endLine": 4,
+  "replacement": "Players.PlayerAdded:Connect(function(player)\n\tprint('Welcome:', player.Name)\n\tplayer:LoadCharacter()"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 6
+}
+```
+</CodeGroup>
+
+<Tip>
+  Line numbers are 1-indexed. Use `get_script_source` first to see line counts and plan your edits.
+</Tip>
+
+## Insert Lines
+
+Add new lines at any position in a script.
+
+### Insert at Beginning
+
+<CodeGroup>
+```json Request
+{
+  "path": "ServerScriptService.MainScript",
+  "afterLine": 0,
+  "lines": "-- Main game script\n-- Author: YourName"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 7
+}
+```
+</CodeGroup>
+
+### Insert in Middle
+
+<CodeGroup>
+```json Request
+{
+  "path": "ServerScriptService.MainScript",
+  "afterLine": 2,
+  "lines": "local ReplicatedStorage = game:GetService('ReplicatedStorage')\nlocal config = require(ReplicatedStorage.Config)"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 7
+}
+```
+</CodeGroup>
+
+### Append to End
+
+<CodeGroup>
+```json Request
+{
+  "path": "ServerScriptService.MainScript",
+  "afterLine": 5,
+  "lines": "\nPlayers.PlayerRemoving:Connect(function(player)\n\tprint(player.Name .. ' left')\nend)"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 9
+}
+```
+</CodeGroup>
+
+## Delete Lines
+
+Remove specific lines from a script.
+
+<CodeGroup>
+```json Delete Single Line
+{
+  "path": "ServerScriptService.MainScript",
+  "startLine": 2,
+  "endLine": 2
+}
+```
+
+```json Delete Range
+{
+  "path": "ServerScriptService.MainScript",
+  "startLine": 3,
+  "endLine": 5
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "lineCount": 2,
+  "deletedLines": 3
+}
+```
+</CodeGroup>
+
+## Common Patterns
+
+### Add Function to Existing Script
+
+<Tabs>
+  <Tab title="Pattern">
+    1. Get the source to find where to insert
+    2. Use `insert_script_lines` to add the function
+  </Tab>
+  <Tab title="Example">
+    ```json Step 1: Get Source
+    {
+      "path": "ServerScriptService.Utils"
+    }
+    ```
+
+    ```json Step 2: Insert Function
+    {
+      "path": "ServerScriptService.Utils",
+      "afterLine": 10,
+      "lines": "\nlocal function calculateDistance(pos1, pos2)\n\treturn (pos1 - pos2).Magnitude\nend\n\nreturn { calculateDistance = calculateDistance }"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Refactor Script Incrementally
+
+<Tabs>
+  <Tab title="Pattern">
+    1. Get current source
+    2. Edit specific sections with `edit_script_lines`
+    3. Insert new code with `insert_script_lines`
+    4. Delete obsolete lines with `delete_script_lines`
+  </Tab>
+  <Tab title="Example">
+    ```json Update Service References
+    {
+      "path": "ServerScriptService.GameLoop",
+      "startLine": 1,
+      "endLine": 1,
+      "replacement": "local Players = game:GetService('Players')\nlocal ReplicatedStorage = game:GetService('ReplicatedStorage')\nlocal RunService = game:GetService('RunService')"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Create New Script from Scratch
+
+<CodeGroup>
+```json Using create_object_with_properties
+{
+  "path": "ServerScriptService",
+  "className": "Script",
+  "properties": {
+    "Name": "PlayerDataManager"
+  },
+  "source": "local Players = game:GetService('Players')\nlocal DataStoreService = game:GetService('DataStoreService')\n\nlocal playerData = DataStoreService:GetDataStore('PlayerData')\n\nPlayers.PlayerAdded:Connect(function(player)\n\tlocal data = playerData:GetAsync(player.UserId)\n\tif not data then\n\t\tdata = { coins = 0, level = 1 }\n\tend\n\tprint('Loaded data for', player.Name)\nend)"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "path": "ServerScriptService.PlayerDataManager",
+  "name": "PlayerDataManager"
+}
+```
+</CodeGroup>
+
+## Error Handling
+
+<Warning>
+  Common errors when editing scripts:
+  - **"Cannot read source"**: Script lacks read permissions
+  - **"Not a script"**: Target instance is not a Script, LocalScript, or ModuleScript
+  - **Line out of range**: startLine or endLine exceeds the script's line count
+</Warning>
+
+### Check Script Type Before Editing
+
+<CodeGroup>
+```json Get Instance Properties
+{
+  "path": "ServerScriptService.MyScript"
+}
+```
+
+```json Response
+{
+  "path": "ServerScriptService.MyScript",
+  "className": "Script",
+  "properties": {
+    "ClassName": "Script",
+    "Source": "..."
+  }
+}
+```
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Playtest Automation" icon="play" href="/examples/playtest-automation">
+    Test scripts in Play Mode programmatically
+  </Card>
+  <Card title="Bulk Operations" icon="layer-group" href="/examples/bulk-operations">
+    Modify multiple scripts efficiently
+  </Card>
+</CardGroup>

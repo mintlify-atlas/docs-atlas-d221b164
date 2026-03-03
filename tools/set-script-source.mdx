@@ -1,0 +1,104 @@
+---
+title: set-script-source
+description: Replace the entire source code of a script
+---
+
+## Description
+
+Replaces the complete source code of a script (LuaSourceContainer) with new content.
+
+## Endpoint
+
+`set_script_source`
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the script instance in the DataModel tree
+</ParamField>
+
+<ParamField path="source" type="string" required>
+  The new source code to set for the script
+</ParamField>
+
+## Response
+
+### Success Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the operation was successful
+</ResponseField>
+
+### Error Response
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Possible errors:
+  - Path resolution failure
+  - "Not a script"
+  - Error from setting the Source property
+</ResponseField>
+
+## Implementation Details
+
+- Only works with instances that inherit from `LuaSourceContainer` (Script, LocalScript, ModuleScript)
+- Completely replaces the existing source code
+- Requires plugin permissions to write script sources
+- Uses `pcall` to safely set the Source property
+- Any existing content will be overwritten
+
+## Examples
+
+### Basic Usage
+
+```lua
+local newSource = [[
+local function hello()
+  print("Hello, World!")
+end
+
+hello()
+]]
+
+local result = ScriptTools.set_script_source({
+  path = "game.ServerScriptService.TestScript",
+  source = newSource
+})
+
+if result.error then
+  print("Error:", result.error)
+else
+  print("Source updated successfully")
+end
+```
+
+### Updating a ModuleScript
+
+```lua
+local moduleSource = [[
+local Module = {}
+
+function Module.new()
+  return setmetatable({}, { __index = Module })
+end
+
+return Module
+]]
+
+local result = ScriptTools.set_script_source({
+  path = "game.ReplicatedStorage.MyModule",
+  source = moduleSource
+})
+
+if result.ok then
+  print("Module updated")
+end
+```
+
+### Clearing a Script
+
+```lua
+local result = ScriptTools.set_script_source({
+  path = "game.ServerScriptService.OldScript",
+  source = "" -- Empty script
+})
+```

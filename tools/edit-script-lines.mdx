@@ -1,0 +1,116 @@
+---
+title: edit-script-lines
+description: Replace a range of lines in a script
+---
+
+## Description
+
+Replaces a specified range of lines in a script with new content. The start and end lines are inclusive.
+
+## Endpoint
+
+`edit_script_lines`
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the script instance in the DataModel tree
+</ParamField>
+
+<ParamField path="startLine" type="number" required>
+  The first line number to replace (1-indexed, inclusive)
+</ParamField>
+
+<ParamField path="endLine" type="number" required>
+  The last line number to replace (1-indexed, inclusive)
+</ParamField>
+
+<ParamField path="replacement" type="string" required>
+  The new content to insert in place of the specified lines. Can contain multiple lines separated by `\n`
+</ParamField>
+
+## Response
+
+### Success Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the operation was successful
+</ResponseField>
+
+<ResponseField name="lineCount" type="number">
+  The total number of lines in the script after the edit
+</ResponseField>
+
+### Error Response
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Possible errors:
+  - Path resolution failure
+  - Script read errors
+  - Error from setting the Source property
+</ResponseField>
+
+## Implementation Details
+
+- Line numbers are 1-indexed (first line is 1)
+- Start and end lines are clamped to valid ranges (1 to total lines)
+- The replacement can span multiple lines by including `\n` characters
+- The number of replacement lines doesn't need to match the number of deleted lines
+- Lines outside the specified range are preserved
+
+## Examples
+
+### Replace a Single Line
+
+```lua
+local result = ScriptTools.edit_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  startLine = 5,
+  endLine = 5,
+  replacement = 'print("Updated line")'
+})
+
+if result.ok then
+  print("Edited successfully. New line count:", result.lineCount)
+end
+```
+
+### Replace Multiple Lines
+
+```lua
+local result = ScriptTools.edit_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  startLine = 10,
+  endLine = 15,
+  replacement = [[local newFunction = function()
+  print("This replaces lines 10-15")
+end]]
+})
+```
+
+### Replace with Fewer Lines
+
+```lua
+-- Replace lines 20-25 (6 lines) with a single line
+local result = ScriptTools.edit_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  startLine = 20,
+  endLine = 25,
+  replacement = "-- Simplified code"
+})
+```
+
+### Replace with More Lines
+
+```lua
+-- Replace line 3 with multiple lines
+local result = ScriptTools.edit_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  startLine = 3,
+  endLine = 3,
+  replacement = [[-- New expanded code
+local x = 1
+local y = 2
+local z = x + y]]
+})
+```

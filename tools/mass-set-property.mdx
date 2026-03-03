@@ -1,0 +1,115 @@
+---
+title: "mass_set_property"
+description: "Set the same property value on multiple instances"
+---
+
+## Description
+
+Sets the same property value on multiple Roblox instances simultaneously. This is useful for batch operations where you need to apply the same change to many objects at once.
+
+## HTTP Endpoint
+
+```
+POST /tools/mass_set_property
+```
+
+## Parameters
+
+<ParamField path="paths" type="array" required>
+  An array of paths to instances (e.g., ["game.Workspace.Part1", "game.Workspace.Part2"])
+</ParamField>
+
+<ParamField path="property" type="string" required>
+  The name of the property to set on all instances
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to set. Will be automatically converted from JSON to the appropriate Roblox type.
+</ParamField>
+
+## Response
+
+<ResponseField name="results" type="array">
+  An array of result objects, one for each path provided
+  
+  <Expandable title="Result object properties">
+    <ResponseField name="path" type="string">
+      The path that was processed
+    </ResponseField>
+    
+    <ResponseField name="ok" type="boolean">
+      Whether the operation succeeded for this path
+    </ResponseField>
+    
+    <ResponseField name="error" type="string">
+      Error message if the operation failed for this path
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Code Examples
+
+### Set transparency on multiple parts
+
+```json
+{
+  "paths": [
+    "game.Workspace.Part1",
+    "game.Workspace.Part2",
+    "game.Workspace.Part3"
+  ],
+  "property": "Transparency",
+  "value": 0.5
+}
+```
+
+### Set anchored property on multiple parts
+
+```json
+{
+  "paths": [
+    "game.Workspace.Platform1",
+    "game.Workspace.Platform2"
+  ],
+  "property": "Anchored",
+  "value": true
+}
+```
+
+### Set material on multiple parts
+
+```json
+{
+  "paths": [
+    "game.Workspace.Floor",
+    "game.Workspace.Wall1",
+    "game.Workspace.Wall2"
+  ],
+  "property": "Material",
+  "value": "Grass"
+}
+```
+
+## Example Response
+
+### Partial success
+
+```json
+{
+  "results": [
+    {
+      "path": "game.Workspace.Part1",
+      "ok": true
+    },
+    {
+      "path": "game.Workspace.Part2",
+      "ok": true
+    },
+    {
+      "path": "game.Workspace.InvalidPart",
+      "ok": false,
+      "error": "Path not found: game.Workspace.InvalidPart"
+    }
+  ]
+}
+```

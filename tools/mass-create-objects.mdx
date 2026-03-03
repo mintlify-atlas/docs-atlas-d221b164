@@ -1,0 +1,191 @@
+---
+title: mass_create_objects
+description: Create multiple Roblox instances in a single operation
+---
+
+Creates multiple Roblox instances in batch. Each item is created independently with its own path and className.
+
+## Endpoint
+
+```
+mass_create_objects
+```
+
+## Parameters
+
+<ParamField path="items" type="array" required>
+  Array of objects to create. Each item contains:
+  
+  <Expandable title="Item properties">
+    <ParamField path="path" type="string" required>
+      The path to the parent instance.
+    </ParamField>
+    
+    <ParamField path="className" type="string" required>
+      The Roblox class name of the instance to create.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="results" type="array">
+  Array of results, one for each item in the input. Each result contains:
+  
+  <Expandable title="Result properties">
+    <ResponseField name="ok" type="boolean">
+      Returns `true` if this specific object was created successfully.
+    </ResponseField>
+    
+    <ResponseField name="path" type="string">
+      The full path to the created object.
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      The name of the created object.
+    </ResponseField>
+    
+    <ResponseField name="error" type="string">
+      Error message if this specific operation failed.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+### Create Multiple Folders
+
+```json
+{
+  "items": [
+    {
+      "path": "game.ReplicatedStorage",
+      "className": "Folder"
+    },
+    {
+      "path": "game.ServerStorage",
+      "className": "Folder"
+    },
+    {
+      "path": "game.ReplicatedStorage.Folder",
+      "className": "Folder"
+    }
+  ]
+}
+```
+
+**Response:**
+```json
+{
+  "results": [
+    {
+      "ok": true,
+      "path": "ReplicatedStorage.Folder",
+      "name": "Folder"
+    },
+    {
+      "ok": true,
+      "path": "ServerStorage.Folder",
+      "name": "Folder"
+    },
+    {
+      "ok": true,
+      "path": "ReplicatedStorage.Folder.Folder",
+      "name": "Folder"
+    }
+  ]
+}
+```
+
+### Create Mixed Object Types
+
+```json
+{
+  "items": [
+    {
+      "path": "game.Workspace",
+      "className": "Part"
+    },
+    {
+      "path": "game.Workspace",
+      "className": "Model"
+    },
+    {
+      "path": "game.Workspace.Model",
+      "className": "Part"
+    }
+  ]
+}
+```
+
+**Response:**
+```json
+{
+  "results": [
+    {
+      "ok": true,
+      "path": "Workspace.Part",
+      "name": "Part"
+    },
+    {
+      "ok": true,
+      "path": "Workspace.Model",
+      "name": "Model"
+    },
+    {
+      "ok": true,
+      "path": "Workspace.Model.Part",
+      "name": "Part"
+    }
+  ]
+}
+```
+
+### Handling Partial Failures
+
+```json
+{
+  "items": [
+    {
+      "path": "game.Workspace",
+      "className": "Part"
+    },
+    {
+      "path": "game.InvalidPath",
+      "className": "Part"
+    },
+    {
+      "path": "game.Workspace",
+      "className": "Folder"
+    }
+  ]
+}
+```
+
+**Response:**
+```json
+{
+  "results": [
+    {
+      "ok": true,
+      "path": "Workspace.Part",
+      "name": "Part"
+    },
+    {
+      "error": "Invalid path: game.InvalidPath"
+    },
+    {
+      "ok": true,
+      "path": "Workspace.Folder",
+      "name": "Folder"
+    }
+  ]
+}
+```
+
+## Notes
+
+- Each object is created independently; one failure does not stop others from being created
+- Results are returned in the same order as the input items
+- For creating objects with properties, use [`mass_create_objects_with_properties`](/tools/mass-create-objects-with-properties)
+- This is more efficient than calling [`create_object`](/tools/create-object) multiple times

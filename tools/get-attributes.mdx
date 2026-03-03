@@ -1,0 +1,89 @@
+---
+title: 'get_attributes'
+description: 'Get all attributes on an instance'
+---
+
+## Description
+
+Retrieves all attributes from an instance as a dictionary. Complex types are automatically serialized into their JSON-compatible format.
+
+## Endpoint
+
+```
+get_attributes
+```
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the instance (e.g., "Workspace.Part" or "ReplicatedStorage.Config")
+</ParamField>
+
+## Response
+
+<ResponseField name="attributes" type="object">
+  A dictionary of all attributes on the instance, with attribute names as keys and values serialized appropriately
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if the instance path could not be resolved
+</ResponseField>
+
+## Examples
+
+### Get all attributes from an instance
+
+```json
+{
+  "path": "Workspace.Configuration"
+}
+```
+
+Response:
+```json
+{
+  "attributes": {
+    "MaxPlayers": 10,
+    "GameMode": "Deathmatch",
+    "AllowPvP": true,
+    "SpawnPosition": {
+      "type": "Vector3",
+      "value": [0, 5, 0]
+    },
+    "TeamColor": {
+      "type": "Color3",
+      "value": [0, 0.5, 1]
+    }
+  }
+}
+```
+
+### Instance with no attributes
+
+```json
+{
+  "path": "Workspace.EmptyPart"
+}
+```
+
+Response:
+```json
+{
+  "attributes": {}
+}
+```
+
+### Error handling
+
+```json
+{
+  "path": "Workspace.NonExistent"
+}
+```
+
+Response:
+```json
+{
+  "error": "Instance not found: Workspace.NonExistent"
+}
+```

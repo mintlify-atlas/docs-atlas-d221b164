@@ -1,122 +1,175 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "RbxGenie",
+  "theme": "aspen",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#8B5CF6",
+    "light": "#A78BFA",
+    "dark": "#7C3AED"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/nnaridz/RbxGenie"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/nnaridz/RbxGenie"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Get Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Architecture",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "architecture/overview",
+              "architecture/daemon",
+              "architecture/plugin",
+              "architecture/mcp-server"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Integration",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "integration/claude-desktop",
+              "integration/cursor",
+              "integration/custom-agents",
+              "integration/http-api"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Guides",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "guides/property-encoding",
+              "guides/path-notation",
+              "guides/undo-support",
+              "guides/best-practices"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-operations",
+              "examples/script-editing",
+              "examples/playtest-automation",
+              "examples/bulk-operations"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Tools Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Instance & Info",
             "pages": [
-              "api-reference/introduction"
+              "tools/summarize-game",
+              "tools/get-file-tree",
+              "tools/search-files",
+              "tools/get-place-info",
+              "tools/get-services",
+              "tools/search-objects",
+              "tools/get-instance-properties",
+              "tools/get-instance-children",
+              "tools/search-by-property",
+              "tools/get-class-info",
+              "tools/get-project-structure"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Properties",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "tools/set-property",
+              "tools/mass-set-property",
+              "tools/mass-get-property",
+              "tools/set-calculated-property",
+              "tools/set-relative-property"
+            ]
+          },
+          {
+            "group": "Objects",
+            "pages": [
+              "tools/create-object",
+              "tools/create-object-with-properties",
+              "tools/mass-create-objects",
+              "tools/mass-create-objects-with-properties",
+              "tools/delete-object",
+              "tools/smart-duplicate",
+              "tools/mass-duplicate"
+            ]
+          },
+          {
+            "group": "Scripts",
+            "pages": [
+              "tools/get-script-source",
+              "tools/set-script-source",
+              "tools/edit-script-lines",
+              "tools/insert-script-lines",
+              "tools/delete-script-lines"
+            ]
+          },
+          {
+            "group": "Attributes",
+            "pages": [
+              "tools/get-attribute",
+              "tools/set-attribute",
+              "tools/get-attributes",
+              "tools/delete-attribute"
+            ]
+          },
+          {
+            "group": "Tags",
+            "pages": [
+              "tools/get-tags",
+              "tools/add-tag",
+              "tools/remove-tag",
+              "tools/get-tagged"
+            ]
+          },
+          {
+            "group": "Selection",
+            "pages": [
+              "tools/get-selection"
+            ]
+          },
+          {
+            "group": "Execute",
+            "pages": [
+              "tools/execute-luau",
+              "tools/get-console-output",
+              "tools/clear-console-output"
+            ]
+          },
+          {
+            "group": "Playtest",
+            "pages": [
+              "tools/start-play",
+              "tools/stop-play",
+              "tools/run-server",
+              "tools/get-studio-mode",
+              "tools/run-script-in-play-mode"
+            ]
+          },
+          {
+            "group": "Marketplace",
+            "pages": [
+              "tools/insert-model"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

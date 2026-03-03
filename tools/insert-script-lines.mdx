@@ -1,0 +1,126 @@
+---
+title: insert-script-lines
+description: Insert new lines into a script at a specific position
+---
+
+## Description
+
+Inserts new lines into a script after a specified line number, without replacing any existing content.
+
+## Endpoint
+
+`insert_script_lines`
+
+## Parameters
+
+<ParamField path="path" type="string" required>
+  The path to the script instance in the DataModel tree
+</ParamField>
+
+<ParamField path="afterLine" type="number" required>
+  The line number after which to insert the new lines (0-indexed, where 0 means insert at the beginning)
+</ParamField>
+
+<ParamField path="lines" type="string" required>
+  The content to insert. Can contain multiple lines separated by `\n`
+</ParamField>
+
+## Response
+
+### Success Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the operation was successful
+</ResponseField>
+
+<ResponseField name="lineCount" type="number">
+  The total number of lines in the script after the insertion
+</ResponseField>
+
+### Error Response
+
+<ResponseField name="error" type="string">
+  Error message if the operation failed. Possible errors:
+  - Path resolution failure
+  - Script read errors
+  - Error from setting the Source property
+</ResponseField>
+
+## Implementation Details
+
+- `afterLine` is 0-indexed: `0` means insert at the beginning, `1` means after the first line, etc.
+- The parameter is clamped to valid ranges (0 to total lines)
+- Existing lines are preserved and shifted down
+- Multiple lines can be inserted by including `\n` characters in the `lines` parameter
+- Does not replace any existing content
+
+## Examples
+
+### Insert at Beginning
+
+```lua
+local result = ScriptTools.insert_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  afterLine = 0,
+  lines = "-- New header comment\n-- Added at the top"
+})
+
+if result.ok then
+  print("Inserted successfully. New line count:", result.lineCount)
+end
+```
+
+### Insert After a Specific Line
+
+```lua
+local result = ScriptTools.insert_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  afterLine = 5,
+  lines = 'print("This is inserted after line 5")'
+})
+```
+
+### Insert Multiple Lines
+
+```lua
+local result = ScriptTools.insert_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  afterLine = 10,
+  lines = [[-- New function added
+local function newFeature()
+  print("New feature")
+end]]
+})
+```
+
+### Insert at End
+
+```lua
+-- First, get the line count
+local source = ScriptTools.get_script_source({
+  path = "game.ServerScriptService.MainScript"
+})
+
+if source.lineCount then
+  -- Insert after the last line
+  local result = ScriptTools.insert_script_lines({
+    path = "game.ServerScriptService.MainScript",
+    afterLine = source.lineCount,
+    lines = "\n-- Footer comment"
+  })
+end
+```
+
+### Add a New Function
+
+```lua
+local result = ScriptTools.insert_script_lines({
+  path = "game.ServerScriptService.MainScript",
+  afterLine = 20,
+  lines = [[
+local function calculateDamage(base, multiplier)
+  return base * multiplier
+end
+]]
+})
+```

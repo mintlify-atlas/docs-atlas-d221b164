@@ -1,0 +1,417 @@
+---
+title: "Basic Operations"
+description: "Simple examples for getting instance info, setting properties, and creating objects"
+---
+
+## Get Instance Information
+
+Query information about instances in your place using various tools.
+
+### Get Instance Properties
+
+Retrieve all properties of a specific instance:
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace.Baseplate"
+}
+```
+
+```json Response
+{
+  "path": "Workspace.Baseplate",
+  "className": "Part",
+  "properties": {
+    "Name": "Baseplate",
+    "ClassName": "Part",
+    "Position": {
+      "type": "Vector3",
+      "value": [0, -10, 0]
+    },
+    "Size": {
+      "type": "Vector3",
+      "value": [512, 20, 512]
+    },
+    "Color": {
+      "type": "Color3",
+      "value": [0.38, 0.37, 0.38]
+    },
+    "Material": "Slate",
+    "Transparency": 0,
+    "Anchored": true,
+    "CanCollide": true
+  }
+}
+```
+</CodeGroup>
+
+### Search for Objects
+
+Find instances by name or class:
+
+<CodeGroup>
+```json By Name
+{
+  "query": "SpawnLocation",
+  "path": "Workspace",
+  "limit": 10
+}
+```
+
+```json By Class
+{
+  "query": "",
+  "className": "Part",
+  "path": "Workspace",
+  "limit": 20
+}
+```
+
+```json Response
+{
+  "results": [
+    {
+      "path": "Workspace.SpawnLocation",
+      "name": "SpawnLocation",
+      "className": "SpawnLocation"
+    }
+  ],
+  "count": 1,
+  "truncated": false
+}
+```
+</CodeGroup>
+
+### Get File Tree
+
+Explore the hierarchy of your place:
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace",
+  "depth": 2,
+  "limit": 50
+}
+```
+
+```json Response
+{
+  "name": "Workspace",
+  "className": "Workspace",
+  "childCount": 5,
+  "children": [
+    {
+      "name": "Baseplate",
+      "className": "Part",
+      "childCount": 0
+    },
+    {
+      "name": "Camera",
+      "className": "Camera",
+      "childCount": 0
+    },
+    {
+      "name": "SpawnLocation",
+      "className": "SpawnLocation",
+      "childCount": 0
+    }
+  ]
+}
+```
+</CodeGroup>
+
+## Set Properties
+
+Modify instance properties with type-safe serialization.
+
+### Set a Single Property
+
+<CodeGroup>
+```json Simple Value
+{
+  "path": "Workspace.MyPart",
+  "property": "Transparency",
+  "value": 0.5
+}
+```
+
+```json Vector3
+{
+  "path": "Workspace.MyPart",
+  "property": "Position",
+  "value": {
+    "type": "Vector3",
+    "value": [10, 5, 0]
+  }
+}
+```
+
+```json Color3
+{
+  "path": "Workspace.MyPart",
+  "property": "Color",
+  "value": {
+    "type": "Color3",
+    "value": [1, 0, 0]
+  }
+}
+```
+
+```json Response
+{
+  "ok": true
+}
+```
+</CodeGroup>
+
+### Set Relative Property
+
+Modify a property relative to its current value:
+
+<CodeGroup>
+```json Move Up by 5 Studs
+{
+  "path": "Workspace.MyPart",
+  "property": "Position",
+  "delta": {
+    "type": "Vector3",
+    "value": [0, 5, 0]
+  }
+}
+```
+
+```json Rotate (CFrame)
+{
+  "path": "Workspace.MyPart",
+  "property": "CFrame",
+  "delta": {
+    "type": "CFrame",
+    "value": [0, 0, 0, 1, 0, 0, 0, 0.866, 0.5, 0, -0.5, 0.866]
+  }
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "newValue": {
+    "type": "Vector3",
+    "value": [10, 10, 0]
+  }
+}
+```
+</CodeGroup>
+
+<Note>
+  `set_relative_property` supports numeric, Vector2, Vector3, UDim2, and CFrame types. For CFrame, the delta is multiplied (not added).
+</Note>
+
+## Create Objects
+
+Instantiate new instances in your place.
+
+### Create Simple Object
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace",
+  "className": "Part"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "path": "Workspace.Part",
+  "name": "Part"
+}
+```
+</CodeGroup>
+
+### Create Object with Properties
+
+Create an instance and set its properties in one operation:
+
+<CodeGroup>
+```json Create Red Part
+{
+  "path": "Workspace",
+  "className": "Part",
+  "properties": {
+    "Name": "RedPart",
+    "Position": {
+      "type": "Vector3",
+      "value": [0, 10, 0]
+    },
+    "Size": {
+      "type": "Vector3",
+      "value": [4, 1, 2]
+    },
+    "Color": {
+      "type": "Color3",
+      "value": [1, 0, 0]
+    },
+    "Anchored": true,
+    "Material": "Neon"
+  }
+}
+```
+
+```json Create Script
+{
+  "path": "ServerScriptService",
+  "className": "Script",
+  "properties": {
+    "Name": "HelloWorld"
+  },
+  "source": "print('Hello, World!')"
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "path": "Workspace.RedPart",
+  "name": "RedPart"
+}
+```
+</CodeGroup>
+
+### Create with Attributes
+
+You can also set attributes when creating objects:
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace",
+  "className": "Part",
+  "properties": {
+    "Name": "CustomPart"
+  },
+  "attributes": {
+    "Health": 100,
+    "MaxHealth": 100,
+    "Team": "Blue",
+    "SpawnOffset": {
+      "type": "Vector3",
+      "value": [0, 3, 0]
+    }
+  }
+}
+```
+
+```json Response
+{
+  "ok": true,
+  "path": "Workspace.CustomPart",
+  "name": "CustomPart"
+}
+```
+</CodeGroup>
+
+## Working with Attributes
+
+Manage custom attributes on instances.
+
+### Get All Attributes
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace.CustomPart"
+}
+```
+
+```json Response
+{
+  "attributes": {
+    "Health": 100,
+    "MaxHealth": 100,
+    "Team": "Blue",
+    "SpawnOffset": {
+      "type": "Vector3",
+      "value": [0, 3, 0]
+    }
+  }
+}
+```
+</CodeGroup>
+
+### Set Individual Attribute
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace.CustomPart",
+  "name": "Health",
+  "value": 75
+}
+```
+
+```json Response
+{
+  "ok": true
+}
+```
+</CodeGroup>
+
+## Working with Tags
+
+Use CollectionService tags to organize instances.
+
+### Add Tag
+
+<CodeGroup>
+```json Request
+{
+  "path": "Workspace.MyPart",
+  "tag": "Interactive"
+}
+```
+
+```json Response
+{
+  "ok": true
+}
+```
+</CodeGroup>
+
+### Get All Tagged Instances
+
+<CodeGroup>
+```json Request
+{
+  "tag": "Interactive"
+}
+```
+
+```json Response
+{
+  "instances": [
+    {
+      "path": "Workspace.MyPart",
+      "className": "Part"
+    },
+    {
+      "path": "Workspace.Door",
+      "className": "Model"
+    }
+  ]
+}
+```
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Script Editing" icon="code" href="/examples/script-editing">
+    Learn how to read and modify script source code
+  </Card>
+  <Card title="Bulk Operations" icon="layer-group" href="/examples/bulk-operations">
+    Efficiently modify multiple instances at once
+  </Card>
+</CardGroup>

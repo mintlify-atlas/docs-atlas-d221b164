@@ -1,0 +1,153 @@
+---
+title: 'execute_luau'
+description: 'Execute Luau code in edit mode'
+---
+
+## Description
+
+Executes Luau code in edit mode (not during play mode). Captures print, warn, and error output, and returns the result of the execution. Useful for quick scripts, debugging, and automation tasks.
+
+## Endpoint
+
+```
+execute_luau
+```
+
+## Parameters
+
+<ParamField path="code" type="string" required>
+  The Luau code to execute
+</ParamField>
+
+## Response
+
+<ResponseField name="ok" type="boolean">
+  Returns `true` if the code executed successfully
+</ResponseField>
+
+<ResponseField name="result" type="any">
+  The return value of the executed code, serialized to JSON-compatible format
+</ResponseField>
+
+<ResponseField name="output" type="array">
+  Array of captured output strings from print, warn, and error calls
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message if compilation or execution failed
+</ResponseField>
+
+## Output Format
+
+Captured output is prefixed with:
+- `[OUTPUT]` - from `print()` calls
+- `[WARNING]` - from `warn()` calls
+- `[ERROR]` - from `error()` calls
+
+## Examples
+
+### Simple calculation
+
+```json
+{
+  "code": "return 2 + 2"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "result": 4,
+  "output": []
+}
+```
+
+### Create a part
+
+```json
+{
+  "code": "local part = Instance.new('Part')\npart.Parent = workspace\npart.Position = Vector3.new(0, 10, 0)\nreturn part.Name"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "result": "Part",
+  "output": []
+}
+```
+
+### With print output
+
+```json
+{
+  "code": "print('Starting...')\nlocal sum = 0\nfor i = 1, 10 do sum = sum + i end\nprint('Done')\nreturn sum"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "result": 55,
+  "output": [
+    "[OUTPUT] Starting...",
+    "[OUTPUT] Done"
+  ]
+}
+```
+
+### Return table data
+
+```json
+{
+  "code": "return { players = 5, maxPlayers = 10, gameMode = 'Deathmatch' }"
+}
+```
+
+Response:
+```json
+{
+  "ok": true,
+  "result": {
+    "players": 5,
+    "maxPlayers": 10,
+    "gameMode": "Deathmatch"
+  },
+  "output": []
+}
+```
+
+### Compilation error
+
+```json
+{
+  "code": "local x = "
+}
+```
+
+Response:
+```json
+{
+  "error": "Compile error: ..."
+}
+```
+
+### Runtime error
+
+```json
+{
+  "code": "error('Something went wrong')"
+}
+```
+
+Response:
+```json
+{
+  "error": "Runtime error: Something went wrong",
+  "output": ["[ERROR] Something went wrong"]
+}
+```

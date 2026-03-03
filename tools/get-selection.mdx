@@ -1,0 +1,101 @@
+---
+title: 'get_selection'
+description: 'Get the current Studio selection'
+---
+
+## Description
+
+Retrieves all instances currently selected in Roblox Studio's Explorer. Returns the path, class name, and name for each selected instance.
+
+## Endpoint
+
+```
+get_selection
+```
+
+## Parameters
+
+This tool takes no parameters.
+
+## Response
+
+<ResponseField name="selection" type="array">
+  An array of objects representing each selected instance
+</ResponseField>
+
+<ResponseField name="selection[].path" type="string">
+  The full path to the instance (e.g., "Workspace.Part")
+</ResponseField>
+
+<ResponseField name="selection[].className" type="string">
+  The class name of the instance (e.g., "Part", "Model", "Script")
+</ResponseField>
+
+<ResponseField name="selection[].name" type="string">
+  The name of the instance
+</ResponseField>
+
+<ResponseField name="count" type="number">
+  The number of instances currently selected
+</ResponseField>
+
+## Examples
+
+### Get current selection with multiple items
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "selection": [
+    {
+      "path": "Workspace.Part1",
+      "className": "Part",
+      "name": "Part1"
+    },
+    {
+      "path": "Workspace.Model.Part2",
+      "className": "Part",
+      "name": "Part2"
+    }
+  ],
+  "count": 2
+}
+```
+
+### No selection
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "selection": [],
+  "count": 0
+}
+```
+
+### Single item selected
+
+```json
+{}
+```
+
+Response:
+```json
+{
+  "selection": [
+    {
+      "path": "Workspace.SpawnLocation",
+      "className": "SpawnLocation",
+      "name": "SpawnLocation"
+    }
+  ],
+  "count": 1
+}
+```
