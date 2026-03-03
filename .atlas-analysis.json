@@ -1,0 +1,190 @@
+{
+  "projectType": "framework",
+  "projectName": "RbxGenie",
+  "projectDescription": "AI automation framework for Roblox Studio with daemon + plugin architecture and MCP support",
+  "theme": "aspen",
+  "primaryColor": "#8B5CF6",
+  "lightColor": "#A78BFA",
+  "darkColor": "#7C3AED",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Architecture",
+            "pages": [
+              "architecture/overview",
+              "architecture/daemon",
+              "architecture/plugin",
+              "architecture/mcp-server"
+            ]
+          },
+          {
+            "group": "Integration",
+            "pages": [
+              "integration/claude-desktop",
+              "integration/cursor",
+              "integration/custom-agents",
+              "integration/http-api"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/property-encoding",
+              "guides/path-notation",
+              "guides/undo-support",
+              "guides/best-practices"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-operations",
+              "examples/script-editing",
+              "examples/playtest-automation",
+              "examples/bulk-operations"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Tools Reference",
+        "groups": [
+          {
+            "group": "Instance & Info",
+            "pages": [
+              "tools/summarize-game",
+              "tools/get-file-tree",
+              "tools/search-files",
+              "tools/get-place-info",
+              "tools/get-services",
+              "tools/search-objects",
+              "tools/get-instance-properties",
+              "tools/get-instance-children",
+              "tools/search-by-property",
+              "tools/get-class-info",
+              "tools/get-project-structure"
+            ]
+          },
+          {
+            "group": "Properties",
+            "pages": [
+              "tools/set-property",
+              "tools/mass-set-property",
+              "tools/mass-get-property",
+              "tools/set-calculated-property",
+              "tools/set-relative-property"
+            ]
+          },
+          {
+            "group": "Objects",
+            "pages": [
+              "tools/create-object",
+              "tools/create-object-with-properties",
+              "tools/mass-create-objects",
+              "tools/mass-create-objects-with-properties",
+              "tools/delete-object",
+              "tools/smart-duplicate",
+              "tools/mass-duplicate"
+            ]
+          },
+          {
+            "group": "Scripts",
+            "pages": [
+              "tools/get-script-source",
+              "tools/set-script-source",
+              "tools/edit-script-lines",
+              "tools/insert-script-lines",
+              "tools/delete-script-lines"
+            ]
+          },
+          {
+            "group": "Attributes",
+            "pages": [
+              "tools/get-attribute",
+              "tools/set-attribute",
+              "tools/get-attributes",
+              "tools/delete-attribute"
+            ]
+          },
+          {
+            "group": "Tags",
+            "pages": [
+              "tools/get-tags",
+              "tools/add-tag",
+              "tools/remove-tag",
+              "tools/get-tagged"
+            ]
+          },
+          {
+            "group": "Selection",
+            "pages": [
+              "tools/get-selection"
+            ]
+          },
+          {
+            "group": "Execute",
+            "pages": [
+              "tools/execute-luau",
+              "tools/get-console-output",
+              "tools/clear-console-output"
+            ]
+          },
+          {
+            "group": "Playtest",
+            "pages": [
+              "tools/start-play",
+              "tools/stop-play",
+              "tools/run-server",
+              "tools/get-studio-mode",
+              "tools/run-script-in-play-mode"
+            ]
+          },
+          {
+            "group": "Marketplace",
+            "pages": [
+              "tools/insert-model"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "53 tools for comprehensive Roblox Studio automation",
+    "Bidirectional HTTP bridge between daemon and Studio plugin",
+    "Model Context Protocol (MCP) server for Claude Desktop and Cursor",
+    "Full undo/redo support via ChangeHistoryService",
+    "Event-driven long-polling architecture",
+    "Type-safe property encoding for Roblox datatypes",
+    "Playtest automation with runtime script injection",
+    "Bulk operations for efficient mass modifications"
+  ],
+  "publicApiSurface": [
+    "POST /tool/:name - Execute any tool via HTTP",
+    "GET /poll - Long-poll for pending commands (plugin)",
+    "POST /result - Submit tool results (plugin)",
+    "GET /health - Daemon health check",
+    "summarize_game - Get game structure overview",
+    "get_file_tree - Get instance hierarchy",
+    "search_objects - Find instances by name/class",
+    "set_property - Modify instance properties",
+    "mass_set_property - Bulk property updates",
+    "create_object_with_properties - Create configured instances",
+    "get_script_source - Read script contents",
+    "set_script_source - Write script code",
+    "execute_luau - Run arbitrary Luau in Studio",
+    "run_script_in_play_mode - Test runtime behavior",
+    "insert_model - Import marketplace assets"
+  ]
+}
